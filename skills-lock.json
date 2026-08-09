@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "famdev-project-initializer": {
+      "source": "Famkung/famdev-project-initializer",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "13925167e4662352e3ff55b6b90d86cb4c7011f904f72c26e5785e4649e84a7f"
+    },
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "93f53fd1c0352d3d7ec17b8f73d7351bf76f4821e55d123c9d2abc2c53ba48e4"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "famdev-project-initializer",
+  "version": "1.0.0",
+  "description": "AI Skill for initializing production-ready Fullstack SSR Applications (React + Vite + Express + Sequelize)",
+  "main": "SKILL.md",
+  "bin": {
+    "famdev-project-initializer": "./bin/cli.js",
+    "famdev-init": "./bin/cli.js"
+  },
+  "scripts": {
+    "start": "node bin/cli.js",
+    "print-skill": "node bin/cli.js --print"
+  },
+  "keywords": [
+    "ai-skill",
+    "agent-skill",
+    "antigravity-skill",
+    "famdev",
+    "fullstack",
+    "ssr",
+    "express",
+    "react",
+    "vite",
+    "sequelize"
+  ],
+  "author": "FamDev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Famkung/famdev-project-initializer.git"
+  },
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "docs",
+    "examples",
+    "skills",
+    "bin"
+  ]
+}

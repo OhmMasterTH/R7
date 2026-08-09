@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-mist text-ink antialiased font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif;
+  }
+  ::selection {
+    @apply bg-gold-200 text-primary-900;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Srisakdi', 'Noto Serif Thai', serif;
+  }
+  .font-ui {
+    font-family: 'IBM Plex Sans Thai Looped', 'Prompt', ui-sans-serif, system-ui, sans-serif;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .eyebrow {
+    font-family: 'IBM Plex Sans Thai Looped', 'Prompt', ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+  }
+  .text-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+  }
+  .rule-gold {
+    position: relative;
+    border-top: 1px solid #c9a227;
+  }
+  .rule-gold::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 3px;
+    border-top: 1px solid #c9a227;
+    opacity: 0.45;
+  }
+}
+
+@layer components {
+  .container-museam {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-default px-5 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-primary-500 text-white hover:bg-primary-600 active:scale-[0.98];
+  }
+  .btn-outline {
+    @apply btn border border-primary-500 text-primary-600 hover:bg-primary-50 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply btn text-ink hover:bg-gray-100;
+  }
+  .btn-danger {
+    @apply btn bg-red-500 text-white hover:bg-red-600;
+  }
+  .btn-soft {
+    @apply btn bg-primary-50 text-primary-700 hover:bg-primary-100;
+  }
+  .btn-gold {
+    @apply btn bg-gold-500 text-primary-900 hover:bg-gold-400 active:scale-[0.98];
+  }
+  .input {
+    @apply w-full rounded-default border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-gray-400 transition focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-gray-700;
+  }
+  .card {
+    @apply rounded-default border border-gray-100 bg-white shadow-card;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-gray-300;
+}

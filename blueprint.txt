@@ -1,0 +1,919 @@
+# Blueprint
+Project: Museum Management Platform
+
+---
+
+# Goal
+
+พัฒนาระบบ Museum Management Platform สำหรับพิพิธภัณฑ์
+
+ระบบประกอบด้วย
+
+- ระบบจองนิทรรศการ
+- ระบบกิจกรรม
+- ระบบ Workshop
+- ระบบ Waiting List
+- ระบบสมาชิก
+- ระบบสะสมคะแนน
+- ระบบ QR Check-in
+- ระบบร้านค้าออนไลน์
+- ระบบหลังบ้าน
+
+ระบบต้องสามารถใช้งานจริงระดับ Production
+
+---
+
+# Technology
+
+Frontend
+
+- React 19
+- Vite
+- TypeScript
+- TailwindCSS
+- React Router
+- React Hook Form
+- TanStack Query
+- Zustand
+
+Backend
+
+- Node.js
+- Express
+- SQLite
+- JWT
+- Multer
+- Nodemailer
+
+Libraries
+
+- QRCode
+- html5-qrcode
+- FullCalendar
+- Chart.js
+- XLSX
+- PDF Generator
+
+---
+
+# Design Style
+
+Theme
+
+Minimal
+
+Primary
+
+#3CB371
+
+Background
+
+White
+
+Border Radius
+
+12px
+
+Shadow
+
+Soft Shadow
+
+Animation
+
+Framer Motion
+
+Responsive
+
+Desktop
+Tablet
+Mobile
+
+---
+
+# Route Structure
+
+/
+
+Home
+
+/exhibitions
+
+/events
+
+/workshops
+
+/shop
+
+/news
+
+/member
+
+/my-booking
+
+/login
+
+/register
+
+/contact
+
+/admin
+
+---
+
+# Public Features
+
+## Home
+
+Hero Banner
+
+Featured Exhibition
+
+Featured Workshop
+
+Featured Products
+
+Museum News
+
+Membership Benefits
+
+Footer
+
+---
+
+## Exhibition
+
+User can
+
+Browse Exhibition
+
+View Detail
+
+Choose Date
+
+Choose Round
+
+See Remaining Seat
+
+Add to Booking
+
+---
+
+## Workshop
+
+User can
+
+Browse Workshop
+
+See Capacity
+
+Book
+
+Waiting List
+
+---
+
+## Shopping
+
+Browse Products
+
+Category
+
+Search
+
+Cart
+
+Checkout
+
+Tracking
+
+Order History
+
+---
+
+## Membership
+
+Register
+
+Login
+
+Google
+
+Facebook
+
+LINE
+
+Profile
+
+History
+
+Coupon
+
+Point
+
+Tier
+
+---
+
+# Booking Flow
+
+Select Exhibition
+
+↓
+
+Select Date
+
+↓
+
+Select Round
+
+↓
+
+Select Booking Type
+
+↓
+
+Input Visitor
+
+↓
+
+Add More Activity?
+
+↓
+
+Validate Time Conflict
+
+↓
+
+Checkout
+
+↓
+
+Payment
+
+↓
+
+Generate Booking
+
+↓
+
+Generate QR
+
+↓
+
+Generate Ticket
+
+↓
+
+Send Email
+
+↓
+
+Send SMS
+
+↓
+
+Complete
+
+---
+
+# Booking Types
+
+## Individual
+
+One QR per Visitor
+
+---
+
+## Family
+
+Master QR
+
++
+
+Individual QR
+
+---
+
+## Group
+
+School
+
+Company
+
+Government
+
+Organization
+
+Upload Excel
+
+Approval Flow
+
+Group QR
+
+---
+
+# Waiting List
+
+When Capacity Full
+
+↓
+
+Join Waiting List
+
+↓
+
+Save Queue
+
+↓
+
+Notify Email
+
+↓
+
+Notify SMS
+
+↓
+
+Reserve Seat
+
+↓
+
+Expire Time
+
+↓
+
+Next Queue
+
+---
+
+# Payment
+
+PromptPay
+
+Credit Card
+
+Mobile Banking
+
+Support Coupon
+
+Support Point
+
+Support Member Discount
+
+---
+
+# QR Ticket
+
+Generate UUID
+
+Generate QR
+
+Ticket Status
+
+Unused
+
+Used
+
+Cancelled
+
+Expired
+
+PDF Download
+
+Wallet Ready
+
+---
+
+# Check-in
+
+Scan QR
+
+↓
+
+Find Booking
+
+↓
+
+Validate
+
+↓
+
+Status
+
+Available
+
+Used
+
+Cancelled
+
+Invalid
+
+↓
+
+Check-in
+
+↓
+
+Save Log
+
+↓
+
+Increase Point
+
+---
+
+# Online Store
+
+Category
+
+Products
+
+Promotion
+
+Coupon
+
+Cart
+
+Checkout
+
+Order
+
+Tracking
+
+History
+
+Point Reward
+
+---
+
+# Member System
+
+Authentication
+
+Email
+
+Google
+
+Facebook
+
+LINE
+
+Profile
+
+Booking History
+
+Purchase History
+
+Point
+
+Tier
+
+Coupon
+
+QR Card
+
+---
+
+# Point System
+
+Visit Museum
+
++
+
+Purchase Product
+
+↓
+
+Calculate Point
+
+↓
+
+Upgrade Tier
+
+Silver
+
+Gold
+
+Platinum
+
+VIP
+
+---
+
+# Admin
+
+/admin
+
+Authentication
+
+JWT
+
+Role Based
+
+Roles
+
+Super Admin
+
+Admin
+
+Staff
+
+Cashier
+
+Checker
+
+---
+
+# Dashboard
+
+Cards
+
+Today's Visitor
+
+Today's Booking
+
+Today's Sales
+
+Pending Approval
+
+Waiting List
+
+Charts
+
+Booking
+
+Sales
+
+Visitor
+
+Monthly Revenue
+
+Top Exhibition
+
+Top Workshop
+
+Top Product
+
+---
+
+# Exhibition Management
+
+CRUD
+
+Capacity
+
+Date
+
+Round
+
+Price
+
+Image
+
+Status
+
+---
+
+# Workshop Management
+
+CRUD
+
+Instructor
+
+Capacity
+
+Waiting List
+
+Schedule
+
+---
+
+# Booking Management
+
+Table
+
+Calendar View
+
+Approve
+
+Reject
+
+Refund
+
+Cancel
+
+Export Excel
+
+Export PDF
+
+---
+
+# QR Management
+
+Generate
+
+Re-Generate
+
+Cancel
+
+Download
+
+Print
+
+---
+
+# Waiting List Management
+
+Current Queue
+
+Notify
+
+Skip
+
+Expire
+
+Move Queue
+
+---
+
+# Shop Management
+
+CRUD
+
+Category
+
+Product
+
+Inventory
+
+Promotion
+
+Coupon
+
+Order
+
+Tracking
+
+---
+
+# Member Management
+
+Search
+
+Edit
+
+Reset Password
+
+Tier
+
+Point
+
+History
+
+---
+
+# Reports
+
+Booking
+
+Revenue
+
+Visitor
+
+Workshop
+
+Store
+
+Coupon
+
+Point
+
+Waiting List
+
+Check-in
+
+Export Excel
+
+Export PDF
+
+---
+
+# Notification
+
+Email
+
+SMS
+
+LINE
+
+Push Notification Ready
+
+---
+
+# Settings
+
+Museum Profile
+
+Logo
+
+Banner
+
+Opening Hour
+
+Holiday
+
+SMTP
+
+Payment
+
+Google Login
+
+Facebook Login
+
+LINE Login
+
+---
+
+# Database
+
+SQLite
+
+Tables
+
+users
+
+roles
+
+members
+
+events
+
+event_rounds
+
+bookings
+
+booking_items
+
+booking_visitors
+
+tickets
+
+ticket_qr
+
+payments
+
+checkins
+
+waiting_lists
+
+products
+
+orders
+
+order_items
+
+member_points
+
+member_tiers
+
+notifications
+
+settings
+
+activity_logs
+
+---
+
+# Folder Structure
+
+frontend/
+
+components/
+
+pages/
+
+layouts/
+
+hooks/
+
+services/
+
+stores/
+
+types/
+
+utils/
+
+assets/
+
+backend/
+
+controllers/
+
+routes/
+
+middleware/
+
+services/
+
+repositories/
+
+database/
+
+models/
+
+migrations/
+
+seed/
+
+uploads/
+
+---
+
+# UI Components
+
+Navbar
+
+Sidebar
+
+Footer
+
+Card
+
+Table
+
+Modal
+
+Form
+
+Calendar
+
+QR Viewer
+
+Scanner
+
+Toast
+
+Loading
+
+Pagination
+
+Search
+
+Filter
+
+Chart
+
+Statistic Card
+
+---
+
+# API
+
+REST API
+
+JSON Response
+
+Swagger
+
+Validation
+
+Repository Pattern
+
+Service Layer
+
+Authentication
+
+JWT
+
+Role Permission
+
+---
+
+# Quality
+
+TypeScript
+
+Reusable Components
+
+Clean Architecture
+
+Responsive
+
+Production Ready
+
+Docker Ready
+
+Seed Database
+
+Sample Data
+
+ESLint
+
+Prettier
+
+Error Handling
+
+Logging
+
+Environment Variables

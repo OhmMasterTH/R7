@@ -1,0 +1,288 @@
+1. User-Centered Design
+
+ออกแบบโดยคิดจากผู้ใช้งานก่อนเสมอ ไม่ใช่คิดจากระบบ
+
+2. Information Architecture (IA)
+
+จัดหมวดหมู่ข้อมูลให้เข้าใจง่าย ค้นหาได้เร็ว
+
+3. Visual Hierarchy
+
+ใช้ขนาด สี และระยะห่าง เพื่อบอกว่าอะไรสำคัญที่สุด
+
+4. Consistency
+
+ทุกหน้าต้องใช้รูปแบบเดียวกัน
+
+ปุ่ม
+สี
+Font
+Icon
+Layout
+5. White Space
+
+ใช้พื้นที่ว่างให้พอดี
+
+เว็บที่ดีไม่จำเป็นต้องใส่ข้อมูลเต็มหน้าจอ
+
+6. Typography
+
+เลือก Font อ่านง่าย
+
+เช่น
+
+Inter
+Noto Sans Thai
+Prompt
+
+กำหนด
+
+Heading
+Subtitle
+Body
+Caption
+
+ให้ชัดเจน
+
+7. Color Psychology
+
+เลือกสีให้เหมาะกับธุรกิจ
+
+เช่น
+
+เขียว = ปลอดภัย
+
+น้ำเงิน = น่าเชื่อถือ
+
+แดง = แจ้งเตือน
+
+8. Responsive Design
+
+รองรับ
+
+Desktop
+Tablet
+Mobile
+9. Mobile First
+
+ออกแบบมือถือก่อนเสมอ
+
+10. Accessibility (WCAG)
+
+รองรับผู้พิการ
+
+Keyboard
+Screen Reader
+Contrast
+11. Fast Loading
+
+เว็บต้องโหลดเร็ว
+
+Lazy Load
+Code Split
+Compress Image
+12. Navigation Design
+
+เมนูต้องเข้าใจง่าย
+
+ไม่เกิน 2-3 ชั้น
+
+13. Search Experience
+
+ค้นหาง่าย
+
+มี
+
+Autocomplete
+
+Filter
+
+Sort
+
+14. UX Writing
+
+ข้อความสั้น
+
+เข้าใจง่าย
+
+ไม่ใช้ศัพท์เทคนิค
+
+15. Form Design
+
+แบบฟอร์มกรอกง่าย
+
+Label ชัด
+Placeholder
+Validation
+Auto Focus
+16. Error Prevention
+
+ลดความผิดพลาดก่อนเกิด
+
+เช่น
+
+ยืนยันก่อนลบ
+
+17. Error Handling
+
+หากผิดพลาด
+
+อธิบายให้ผู้ใช้เข้าใจ
+
+ไม่ใช่
+
+500 Error
+
+แต่เป็น
+
+ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้ง
+
+18. Feedback System
+
+ทุก Action ต้องมี Feedback
+
+เช่น
+
+Loading
+
+Toast
+
+Success
+
+Error
+
+19. Loading Experience
+
+Skeleton
+
+Progress
+
+Spinner
+
+20. Empty State
+
+หากไม่มีข้อมูล
+
+ควรแสดง
+
+ภาพ
+
+ข้อความ
+
+ปุ่มสร้างข้อมูล
+
+21. Dashboard Design
+
+Dashboard ที่ดี
+
+เห็นข้อมูลสำคัญภายใน 5 วินาที
+
+22. Data Visualization
+
+ใช้
+
+Chart
+
+Graph
+
+Statistic Card
+
+ให้เหมาะสม
+
+23. Component Design
+
+ทุกอย่างควร Reuse ได้
+
+Button
+
+Card
+
+Table
+
+Modal
+
+24. Design System
+
+สร้างมาตรฐาน
+
+Color
+
+Spacing
+
+Radius
+
+Shadow
+
+Typography
+
+Icon
+
+25. Animation
+
+Animation พอดี
+
+ไม่เยอะ
+
+ช่วยให้ UX ดีขึ้น
+
+เช่น
+
+Fade
+
+Slide
+
+Scale
+
+26. Performance Optimization
+
+ลด
+
+Render
+
+Request
+
+Database Query
+
+Bundle Size
+
+27. Security Awareness
+
+คิดเรื่อง
+
+Authentication
+
+Authorization
+
+Validation
+
+XSS
+
+CSRF
+
+SQL Injection
+
+28. Scalability
+
+ออกแบบให้เพิ่มฟีเจอร์ได้ง่าย
+
+ไม่เขียนโค้ดแบบผูกติดกัน
+
+29. Clean Code
+
+อ่านง่าย
+
+แยกหน้าที่ชัดเจน
+
+ชื่อ Function เข้าใจง่าย
+
+30. Think Like a Product Designer
+
+ไม่ใช่แค่เขียนเว็บให้เสร็จ
+
+แต่ถามตัวเองเสมอว่า
+
+ผู้ใช้จะกดตรงไหนก่อน
+จะสับสนหรือไม่
+ลดจำนวนคลิกได้ไหม
+ทำให้เสร็จภายใน 3 คลิกได้ไหม
+จะทำให้ผู้ใช้ยิ้มได้อย่างไร
