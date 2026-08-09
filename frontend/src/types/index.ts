@@ -96,6 +96,30 @@ export interface BookingItemDetail {
   remaining: number;
 }
 
+export interface BookingCalendarEntry {
+  item_id: number;
+  booking_id: number;
+  event_id: number;
+  event_round_id: number | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  round_label: string | null;
+  event_title: string;
+  event_type: string;
+  booking_no: string;
+  booking_title: string;
+  booking_status: string;
+  booking_type: string;
+  visitor_count: number;
+  total_amount: number;
+  contact_name: string | null;
+  contact_email: string | null;
+}
+
 export interface PriceBreakdown {
   subtotal: number;
   member_discount: number;

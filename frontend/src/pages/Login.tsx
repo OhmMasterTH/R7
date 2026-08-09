@@ -119,9 +119,35 @@ export default function Login() {
             สมัครสมาชิก
           </Link>
         </p>
-        <p className="mt-4 rounded-default bg-primary-50 p-3 text-xs text-primary-700">
-          บัญชีทดสอบ: member@example.com / Member1234
-        </p>
+
+        <div className="mt-4 rounded-2xl border border-dashed border-gold-300 bg-amber-50/60 p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-primary-700">บัญชีทดสอบ (กดเพื่อเติม)</p>
+          <div className="space-y-1.5">
+            {[
+              { role: 'Admin', email: 'admin@example.com', pass: 'Admin1234', icon: '🛠' },
+              { role: 'Super Admin', email: 'admin@museam.local', pass: 'Admin1234', icon: '⭐' },
+              { role: 'สมาชิก', email: 'member@example.com', pass: 'Member1234', icon: '👤' },
+            ].map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                onClick={() => {
+                  setEmail(acc.email);
+                  setPassword(acc.pass);
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-default bg-white px-3 py-2 text-left text-xs shadow-sm transition hover:bg-primary-50"
+              >
+                <span className="flex items-center gap-2">
+                  <span>{acc.icon}</span>
+                  <span className="font-semibold text-ink">{acc.role}</span>
+                </span>
+                <span className="text-gray-500">
+                  {acc.email} <span className="text-gray-300">/</span> {acc.pass}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </Card>
     </div>
   );

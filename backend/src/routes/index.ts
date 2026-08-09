@@ -86,6 +86,7 @@ router.get('/admin/dashboard', auth(STAFF), adminController.dashboard);
 
 // Bookings
 router.get('/admin/bookings', auth(STAFF), adminController.bookings);
+router.get('/admin/bookings/calendar', auth(STAFF), adminController.bookingsCalendar);
 router.get('/admin/bookings/:bookingNo', auth(STAFF), adminController.bookingDetail);
 router.post('/admin/bookings/:id/approve', auth(MANAGER), adminController.approveBooking);
 router.post('/admin/bookings/:id/reject', auth(MANAGER), adminController.rejectBooking);

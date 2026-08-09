@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { adminApi } from '@/api';
-import { Card, Badge, Button, Input, Select, PageLoader, EmptyState } from '@/components/ui';
+import { Card, Badge, Button, Input, PageLoader, EmptyState } from '@/components/ui';
+import { AdminBookingCalendar } from '@/components/AdminBookingCalendar';
 import { useToast } from '@/components/toast';
 import { formatTHB, formatDateTime } from '@/utils/format';
 import type { Booking } from '@/types';
@@ -13,6 +14,7 @@ export default function AdminBookings() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
+  const [view, setView] = useState<'table' | 'calendar'>('table');
 
   const { data, isLoading } = useQuery<{ data: Booking[] }>({
     queryKey: ['admin-bookings', status, q],
@@ -20,7 +22,10 @@ export default function AdminBookings() {
   });
   const bookings = data?.data ?? [];
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-bookings'] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['admin-bookings'] });
+    qc.invalidateQueries({ queryKey: ['admin-bookings-calendar'] });
+  };
 
   const run = async (fn: () => Promise<unknown>, okMsg: string) => {
     try {
@@ -42,13 +47,21 @@ export default function AdminBookings() {
         </div>
       </div>
 
-      <div className="flex gap-2">
-        {[{ v: '', l: 'ทั้งหมด' }, { v: 'pending', l: 'รออนุมัติ' }, { v: 'pending_payment', l: 'รอชำระเงิน' }, { v: 'confirmed', l: 'ยืนยันแล้ว' }, { v: 'completed', l: 'เสร็จสิ้น' }, { v: 'cancelled', l: 'ยกเลิก' }].map((s) => (
-          <button key={s.v} onClick={() => setStatus(s.v)} className={`btn ${status === s.v ? 'btn-primary' : 'btn-outline'}`}>{s.l}</button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center rounded-default border border-gray-200 bg-white p-1">
+          <button onClick={() => setView('table')} className={`px-3 py-1.5 rounded-default text-sm font-medium transition ${view === 'table' ? 'bg-primary-500 text-white' : 'text-gray-600 hover:bg-primary-50'}`}>ตาราง</button>
+          <button onClick={() => setView('calendar')} className={`px-3 py-1.5 rounded-default text-sm font-medium transition ${view === 'calendar' ? 'bg-primary-500 text-white' : 'text-gray-600 hover:bg-primary-50'}`}>ปฏิทิน</button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[{ v: '', l: 'ทั้งหมด' }, { v: 'pending', l: 'รออนุมัติ' }, { v: 'pending_payment', l: 'รอชำระเงิน' }, { v: 'confirmed', l: 'ยืนยันแล้ว' }, { v: 'completed', l: 'เสร็จสิ้น' }, { v: 'cancelled', l: 'ยกเลิก' }].map((s) => (
+            <button key={s.v} onClick={() => setStatus(s.v)} className={`btn ${status === s.v ? 'btn-primary' : 'btn-outline'}`}>{s.l}</button>
+          ))}
+        </div>
       </div>
 
-      {isLoading ? (
+      {view === 'calendar' ? (
+        <AdminBookingCalendar status={status} />
+      ) : isLoading ? (
         <PageLoader />
       ) : bookings.length === 0 ? (
         <EmptyState icon="🗓" title="ไม่พบรายการ" message="ลองเปลี่ยนเงื่อนไขการค้นหา" />

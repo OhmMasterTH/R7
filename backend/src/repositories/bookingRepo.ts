@@ -66,6 +66,30 @@ export const bookingRepo = {
     return rows;
   },
 
+  calendar(options: { status?: string; from?: string; to?: string } = {}) {
+    const conds: string[] = [];
+    const params: (string | number)[] = [];
+    if (options.status) { conds.push('b.status = ?'); params.push(options.status); }
+    if (options.from) { conds.push('date(r.date) >= date(?)'); params.push(options.from); }
+    if (options.to) { conds.push('date(r.date) <= date(?)'); params.push(options.to); }
+    const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+    return all<Record<string, unknown>>(
+      `SELECT bi.id AS item_id, bi.booking_id, bi.event_id, bi.event_round_id, bi.quantity,
+              bi.unit_price, bi.line_total,
+              r.date, r.start_time, r.end_time, r.label AS round_label,
+              e.title AS event_title, e.type AS event_type,
+              b.booking_no, b.title AS booking_title, b.status AS booking_status,
+              b.booking_type, b.visitor_count, b.total_amount, b.contact_name, b.contact_email
+       FROM booking_items bi
+       JOIN bookings b ON b.id = bi.booking_id
+       JOIN events e ON e.id = bi.event_id
+       LEFT JOIN event_rounds r ON r.id = bi.event_round_id
+       ${where}
+       ORDER BY r.date, r.start_time`,
+      ...params,
+    );
+  },
+
   count(options: { status?: string; from?: string; to?: string } = {}): number {
     const conds: string[] = [];
     const params: (string | number)[] = [];

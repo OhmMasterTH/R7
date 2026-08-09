@@ -33,6 +33,11 @@ export const adminController = {
     res.json({ success: true, data: bookingRepo.list({ status: status as string | undefined, search: search as string | undefined }) });
   }),
 
+  bookingsCalendar: asyncHandler(async (req: Request, res: Response) => {
+    const { status, from, to } = req.query;
+    res.json({ success: true, data: bookingRepo.calendar({ status: status as string | undefined, from: from as string | undefined, to: to as string | undefined }) });
+  }),
+
   bookingDetail: asyncHandler(async (req: Request, res: Response) => {
     res.json({ success: true, data: bookingService.detail(String(req.params.bookingNo)) });
   }),

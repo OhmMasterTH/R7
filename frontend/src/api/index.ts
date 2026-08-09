@@ -74,6 +74,7 @@ export const settingsApi = {
 export const adminApi = {
   dashboard: () => api.get('/admin/dashboard').then((r) => r.data),
   bookings: (params?: { status?: string; search?: string }) => api.get('/admin/bookings', { params }).then((r) => r.data),
+  bookingsCalendar: (params?: { status?: string; from?: string; to?: string }) => api.get('/admin/bookings/calendar', { params }).then((r) => r.data),
   booking: (bookingNo: string) => api.get(`/admin/bookings/${bookingNo}`).then((r) => r.data),
   approveBooking: (id: number) => api.post(`/admin/bookings/${id}/approve`).then((r) => r.data),
   rejectBooking: (id: number, note?: string) => api.post(`/admin/bookings/${id}/reject`, { note }).then((r) => r.data),
