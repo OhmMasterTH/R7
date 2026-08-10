@@ -85,7 +85,20 @@ pok9/
 
 Requires Node.js ≥ 22 (ใช้ `node:sqlite` experimental)
 
-### Backend
+### รันพร้อมกัน (root monorepo)
+
+```bash
+npm install              # ติดตั้ง concurrently (root) พร้อม dependencies ของ backend + frontend
+npm run seed             # ใส่ข้อมูลทดลองลง database
+npm run dev              # รัน server + client พร้อมกัน
+npm run typecheck        # typecheck ทั้ง backend + frontend
+```
+
+> ทางลัด: รัน `npm install --prefix backend && npm install --prefix frontend` แยกเองได้ถ้าไม่ต้องการ root script
+
+### แยกส่วน
+
+**Backend**
 
 ```bash
 cd backend
@@ -94,7 +107,7 @@ npm run seed        # ใส่ข้อมูลทดลองลง database
 npm run dev         # http://localhost:5000/api
 ```
 
-### Frontend
+**Frontend**
 
 ```bash
 cd frontend
@@ -148,7 +161,7 @@ cd frontend && npm run typecheck
 
 - Dashboard:  stats + Charts (Visitor/Booking/Revenue...)
 - การจัดการ Events + Rounds (CRUD, price, capacity, status) — ลบแบบ cascade
-- AdminBookings: ตาราง, อนุมัติ/ปฏิเสธกลุ่ม, ยกเลิก, คืนเงิน
+- AdminBookings: ตาราง + **มุมมองปฏิทิน** (FullCalendar: เดือน/สัปดาห์/วัน, ระบายสีตามสถานะ booking, คลิกเปิดรายละเอียด, กรองตามสถานะ/ช่วงวันที่), อนุมัติ/ปฏิเสธกลุ่ม, ยกเลิก, คืนเงิน
 - Checkin: สแกน QR, ต่อรายการ, บันทึก log
 - Waiting List: คิว
 - Members / Users / Roles
