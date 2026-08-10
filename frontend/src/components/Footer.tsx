@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { settingsApi } from '@/api';
 import { Seal } from '@/pages/Home';
+import { openCookieSettings } from '@/utils/cookieConsent';
 
 export function Footer() {
   const [p, setP] = useState<Record<string, unknown>>({});
@@ -54,6 +55,11 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <button onClick={openCookieSettings} className="text-sm text-primary-100 hover:text-gold-200">
+                การตั้งค่าคุกกี้
+              </button>
+            </li>
           </ul>
         </div>
 

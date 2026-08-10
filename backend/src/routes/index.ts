@@ -7,6 +7,7 @@ import { checkinController } from '../controllers/checkinController.js';
 import { shopController } from '../controllers/shopController.js';
 import { memberController } from '../controllers/memberController.js';
 import { adminController } from '../controllers/adminController.js';
+import { analyticsController } from '../controllers/analyticsController.js';
 import { uploadController } from '../controllers/uploadController.js';
 import { uploadImage, uploadAny } from '../middleware/upload.js';
 import { newsRepo, memberRepo } from '../repositories/index.js';
@@ -22,6 +23,9 @@ const MANAGER: RoleCode[] = ['super_admin', 'admin'];
 
 // ---- Health ----
 router.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok', time: new Date().toISOString() } }));
+
+// ---- Analytics (public tracking, gated by consent on client side) ----
+router.post('/analytics/track', analyticsController.track);
 
 // ---- Public ----
 router.get('/settings/profile', asyncHandler(async (_req: Request, res: Response) => res.json({ success: true, data: settingsService.profile() })));
@@ -167,5 +171,9 @@ router.post('/admin/group/upload', auth(STAFF), uploadAny.single('file'), adminC
 
 // Activity
 router.get('/admin/activity', auth(MANAGER), adminController.activityLogs);
+
+// Analytics (admin)
+router.get('/admin/analytics', auth(STAFF), analyticsController.summary);
+router.get('/admin/analytics/recent', auth(STAFF), analyticsController.recent);
 
 export default router;

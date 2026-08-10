@@ -1,4 +1,5 @@
 import { all, get, run } from './base.js';
+import { db } from '../database/db.js';
 
 export const settingsRepo = {
   all() {

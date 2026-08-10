@@ -117,6 +117,8 @@ export const adminApi = {
   settings: () => api.get('/admin/settings').then((r) => r.data),
   updateSettings: (data: Record<string, string>) => api.put('/admin/settings', data).then((r) => r.data),
   activity: () => api.get('/admin/activity').then((r) => r.data),
+  analytics: () => api.get('/admin/analytics').then((r) => r.data),
+  analyticsRecent: (limit?: number) => api.get('/admin/analytics/recent', { params: { limit } }).then((r) => r.data),
   users: () => api.get('/admin/users').then((r) => r.data),
   createUser: (data: Record<string, unknown>) => api.post('/admin/users', data).then((r) => r.data),
   toggleUser: (id: number) => api.post(`/admin/users/${id}/toggle`).then((r) => r.data),

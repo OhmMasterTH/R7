@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { shopApi } from '@/api';
@@ -6,7 +6,15 @@ import { useCartStore } from '@/stores/cart';
 import { PageLoader, Button, EmptyState } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { formatTHB, imageSrc, formatDate } from '@/utils/format';
+import { track } from '@/utils/track';
 import type { Product } from '@/types';
+
+function TrackView({ product }: { product: Product }) {
+  useEffect(() => {
+    track('view_product', { product_id: product.id, product_name: product.name, price: product.price }, { category: 'shop' });
+  }, [product.id]);
+  return null;
+}
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -27,6 +35,7 @@ export default function ProductDetail() {
 
   return (
     <div className="container-museam py-10">
+      <TrackView product={p} />
       <Link to="/shop" className="text-sm text-gray-400 hover:text-primary-600">
         ← กลับร้านค้า
       </Link>
@@ -59,6 +68,7 @@ export default function ProductDetail() {
               onClick={() => {
                 add(p.id, qty);
                 toast.success('เพิ่มสินค้าลงตะกร้าแล้ว');
+                track('add_to_cart', { product_id: p.id, product_name: p.name, price: p.price, quantity: qty }, { category: 'shop' });
               }}
             >
               เพิ่มลงตะกร้า

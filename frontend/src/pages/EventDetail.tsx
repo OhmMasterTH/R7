@@ -6,6 +6,7 @@ import { eventsApi } from '@/api';
 import { PageLoader } from '@/components/ui';
 import { BookingCalendar } from '@/components/BookingCalendar';
 import { formatTHB, formatTime, imageSrc } from '@/utils/format';
+import { track } from '@/utils/track';
 import { useAuthStore } from '@/stores/auth';
 import { Seal } from './Home';
 import type { MuseumEvent } from '@/types';
@@ -33,6 +34,12 @@ export default function EventDetail() {
   useEffect(() => {
     setRatio(4 / 3);
   }, [heroSrc]);
+
+  useEffect(() => {
+    if (event?.slug) {
+      track('view_event', { event_id: event.id, event_title: event.title, event_type: event.type }, { category: 'event' });
+    }
+  }, [event?.id, event?.slug]);
 
   const dates = useMemo(() => {
     if (!event?.rounds?.length) return [];

@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import { PublicLayout } from './layouts/PublicLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { RequireAuth, RequireStaff } from './components/RequireAuth';
+import { trackPageView } from './utils/track';
 
 // Public
 import Home from './pages/Home';
@@ -39,6 +40,7 @@ import AdminNews from './pages/admin/AdminNews';
 import AdminWaiting from './pages/admin/AdminWaiting';
 import Checkin from './pages/admin/Checkin';
 import Reports from './pages/admin/Reports';
+import AdminAnalytics from './pages/admin/AdminAnalytics';
 import AdminSettings from './pages/admin/AdminSettings';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminActivity from './pages/admin/AdminActivity';
@@ -48,6 +50,10 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname]);
+
+  useEffect(() => {
+    trackPageView(pathname);
   }, [pathname]);
 
   return (
@@ -96,6 +102,7 @@ export default function App() {
           <Route path="waiting" element={<AdminWaiting />} />
           <Route path="checkin" element={<Checkin />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="activity" element={<AdminActivity />} />

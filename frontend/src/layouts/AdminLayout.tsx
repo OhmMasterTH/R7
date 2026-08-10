@@ -21,6 +21,7 @@ const nav: NavItem[] = [
   { to: '/admin/coupons', label: 'คูปอง', icon: '🎟' },
   { to: '/admin/news', label: 'ข่าวสาร', icon: '📰' },
   { to: '/admin/reports', label: 'รายงาน', icon: '📊' },
+  { to: '/admin/analytics', label: 'พฤติกรรมผู้เข้าชม', icon: '📈' },
   { to: '/admin/users', label: 'ผู้ใช้งาน', icon: '🛠', manager: true },
   { to: '/admin/activity', label: 'บันทึกกิจกรรม', icon: '🕘', manager: true },
   { to: '/admin/settings', label: 'ตั้งค่า', icon: '⚙', manager: true },

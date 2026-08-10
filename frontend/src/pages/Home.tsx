@@ -7,6 +7,7 @@ import { SkeletonCard } from '@/components/ui';
 import { useCartStore } from '@/stores/cart';
 import { useToast } from '@/components/toast';
 import { imageSrc, formatTHB, formatDate } from '@/utils/format';
+import { track } from '@/utils/track';
 import type { MuseumEvent, Product } from '@/types';
 
 type NewsItem = { id: number; title: string; summary: string | null; image: string | null; published_at: string | null; slug: string | null };
@@ -296,6 +297,7 @@ function ShopCard({ product, index }: { product: Product; index: number }) {
             onClick={() => {
               add(product.id, 1);
               toast.success('เพิ่มสินค้าลงตะกร้าแล้ว');
+              track('add_to_cart', { product_id: product.id, product_name: product.name, price: product.price }, { category: 'shop' });
             }}
           >
             + ใส่ตะกร้า
