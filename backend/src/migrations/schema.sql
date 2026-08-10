@@ -312,6 +312,23 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  visitor_id TEXT,
+  user_id INTEGER,
+  event TEXT,
+  category TEXT,
+  label TEXT,
+  page TEXT,
+  properties TEXT,
+  session_id TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_event ON analytics_events(event);
+CREATE INDEX IF NOT EXISTS idx_analytics_visitor ON analytics_events(visitor_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_created ON analytics_events(created_at);
+
 CREATE INDEX IF NOT EXISTS idx_events_type ON events(type);
 CREATE INDEX IF NOT EXISTS idx_rounds_event ON event_rounds(event_id);
 CREATE INDEX IF NOT EXISTS idx_rounds_date ON event_rounds(date);

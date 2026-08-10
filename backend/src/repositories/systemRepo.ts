@@ -56,6 +56,68 @@ export const activityRepo = {
   },
 };
 
+export interface AnalyticsEvent {
+  visitor_id?: string | null;
+  user_id?: number | null;
+  event: string;
+  category?: string | null;
+  label?: string | null;
+  page?: string | null;
+  properties?: unknown | null;
+  session_id?: string | null;
+}
+
+export const analyticsRepo = {
+  track(events: AnalyticsEvent[]): number {
+    if (!events.length) return 0;
+    const stmt = db.prepare(
+      `INSERT INTO analytics_events (visitor_id, user_id, event, category, label, page, properties, session_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const now = new Date().toISOString();
+    for (const e of events) {
+      stmt.run(
+        e.visitor_id ?? null,
+        e.user_id ?? null,
+        e.event,
+        e.category ?? null,
+        e.label ?? null,
+        e.page ?? null,
+        e.properties ? JSON.stringify(e.properties) : null,
+        e.session_id ?? null,
+      );
+    }
+    return events.length;
+  },
+  summary() {
+    const totals = get<{ total: number; visitors: number; pages: number; sessions: number; last_24h: number }>(
+      `SELECT
+         COUNT(*) AS total,
+         COUNT(DISTINCT visitor_id) AS visitors,
+         COUNT(DISTINCT page) AS pages,
+         COUNT(DISTINCT session_id) AS sessions,
+         SUM(CASE WHEN created_at >= datetime('now', '-1 day') THEN 1 ELSE 0 END) AS last_24h
+       FROM analytics_events`,
+    ) ?? { total: 0, visitors: 0, pages: 0, sessions: 0, last_24h: 0 };
+    const byEvent = all<{ event: string; count: number }>(
+      `SELECT event, COUNT(*) AS count FROM analytics_events GROUP BY event ORDER BY count DESC LIMIT 30`,
+    );
+    const byPage = all<{ page: string | null; count: number }>(
+      `SELECT COALESCE(page, '(none)') AS page, COUNT(*) AS count FROM analytics_events WHERE page IS NOT NULL GROUP BY page ORDER BY count DESC LIMIT 20`,
+    );
+    const daily = all<{ date: string; count: number }>(
+      `SELECT date(created_at) AS date, COUNT(*) AS count FROM analytics_events WHERE created_at >= datetime('now', '-14 days') GROUP BY date(created_at) ORDER BY date`,
+    );
+    return { totals, byEvent, byPage, daily };
+  },
+  recent(limit = 100) {
+    return all(
+      `SELECT * FROM analytics_events ORDER BY created_at DESC LIMIT ?`,
+      limit,
+    );
+  },
+};
+
 export const newsRepo = {
   list(options: { status?: string; limit?: number; offset?: number } = {}) {
     const where = options.status ? 'WHERE status = ?' : '';
