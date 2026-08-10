@@ -1,20 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore, isStaff } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { settingsApi } from '@/api';
-
-const nav = [
-  { to: '/', label: 'หน้าแรก' },
-  { to: '/exhibitions', label: 'นิทรรศการ' },
-  { to: '/workshops', label: 'เวิร์กชอป' },
-  { to: '/shop', label: 'ร้านของที่ระลึก' },
-  { to: '/news', label: 'ข่าวสาร' },
-  { to: '/contact', label: 'ติดต่อ' },
-];
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 export function Navbar() {
+  const { t } = useTranslation();
+  const nav = [
+    { to: '/', label: t('nav.home') },
+    { to: '/exhibitions', label: t('nav.exhibitions') },
+    { to: '/workshops', label: t('nav.workshops') },
+    { to: '/shop', label: t('nav.shop') },
+    { to: '/news', label: t('nav.news') },
+    { to: '/contact', label: t('nav.contact') },
+  ];
   const [profile, setProfile] = useState<{ name?: string; logo?: string }>({});
   const [open, setOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
@@ -40,7 +42,7 @@ export function Navbar() {
             <LogoMark />
           </span>
           <span className="hidden text-sm font-bold leading-tight text-ink sm:block">
-            <span className="block max-w-[220px] truncate font-display text-[15px] text-primary-800">{profile.name ?? 'พิพิธภัณฑ์พระบาทสมเด็จพระปกเกล้าเจ้าอยู่หัว'}</span>
+            <span className="block max-w-[220px] truncate font-display text-[15px] text-primary-800">{profile.name ?? t('common.museumName')}</span>
           </span>
         </Link>
 
@@ -63,7 +65,7 @@ export function Navbar() {
           <Link
             to="/cart"
             className="relative flex h-10 w-10 items-center justify-center rounded-default text-gray-600 hover:bg-gray-50"
-            aria-label="ตะกร้าสินค้า"
+            aria-label={t('common.cart')}
           >
             <CartIcon />
             {count > 0 && (
@@ -93,21 +95,21 @@ export function Navbar() {
                     className="absolute right-0 mt-2 w-56 overflow-hidden rounded-default border border-gray-100 bg-white p-1 shadow-lift"
                   >
                     <Link to="/my-booking" onClick={() => setUserMenu(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-gray-50">
-                      การจองของฉัน
+                      {t('common.myBooking')}
                     </Link>
                     <Link to="/my-orders" onClick={() => setUserMenu(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-gray-50">
-                      คำสั่งซื้อ
+                      {t('common.myOrders')}
                     </Link>
                     <Link to="/member" onClick={() => setUserMenu(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-gray-50">
-                      บัญชีสมาชิก
+                      {t('common.myAccount')}
                     </Link>
                     {isStaff() && (
                       <Link to="/admin" onClick={() => setUserMenu(false)} className="block rounded-lg px-3 py-2 text-sm text-primary-600 hover:bg-primary-50">
-                        หลังบ้าน
+                        {t('common.admin')}
                       </Link>
                     )}
                     <button onClick={handleLogout} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
-                      ออกจากระบบ
+                      {t('common.logout')}
                     </button>
                   </motion.div>
                 )}
@@ -116,15 +118,17 @@ export function Navbar() {
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
               <Link to="/login" className="btn-ghost">
-                เข้าสู่ระบบ
+                {t('common.login')}
               </Link>
               <Link to="/register" className="btn-primary">
-                สมัครสมาชิก
+                {t('common.register')}
               </Link>
             </div>
           )}
 
-          <button onClick={() => setOpen((v) => !v)} className="ml-1 flex h-10 w-10 items-center justify-center rounded-default text-ink hover:bg-gray-50 lg:hidden" aria-label="เมนู">
+          <LanguageSwitcher className="hidden md:flex" />
+
+          <button onClick={() => setOpen((v) => !v)} className="ml-1 flex h-10 w-10 items-center justify-center rounded-default text-ink hover:bg-gray-50 lg:hidden" aria-label={t('common.menu')}>
             {open ? <CloseIcon /> : <MenuIcon />}
           </button>
         </div>
@@ -148,13 +152,16 @@ export function Navbar() {
               {!user && (
                 <div className="mt-2 flex gap-2 px-3">
                   <Link to="/login" className="btn-outline flex-1">
-                    เข้าสู่ระบบ
+                    {t('common.login')}
                   </Link>
                   <Link to="/register" className="btn-primary flex-1">
-                    สมัครสมาชิก
+                    {t('common.register')}
                   </Link>
                 </div>
               )}
+              <div className="flex justify-start px-3 pt-1">
+                <LanguageSwitcher />
+              </div>
             </nav>
           </motion.div>
         )}

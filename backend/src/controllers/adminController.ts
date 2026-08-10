@@ -3,7 +3,7 @@ import { reportService } from '../services/reportService.js';
 import { bookingService } from '../services/bookingService.js';
 import { memberService } from '../services/memberService.js';
 import { settingsService, notificationService } from '../services/settingsService.js';
-import { memberRepo, userRepo, bookingRepo, newsRepo, activityRepo, eventRepo } from '../repositories/index.js';
+import { memberRepo, userRepo, bookingRepo, newsRepo, activityRepo, eventRepo, apiEvent } from '../repositories/index.js';
 import { productRepo } from '../repositories/shopRepo.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import type { AuthRequest } from '../middleware/auth.js';
@@ -293,6 +293,6 @@ export const adminController = {
   // --- QR calendar view data ---
   eventsAdmin: asyncHandler(async (_req: Request, res: Response) => {
     const rows = eventRepo.list({ limit: 5000 });
-    res.json({ success: true, data: rows.map((ev) => ({ ...ev, rounds: eventRepo.rounds(ev.id) })) });
+    res.json({ success: true, data: rows.map((ev) => apiEvent({ ...ev, rounds: eventRepo.rounds(ev.id) })) });
   }),
 };

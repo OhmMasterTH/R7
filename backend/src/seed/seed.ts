@@ -91,12 +91,10 @@ if (!member) {
       capacity: 300,
       venue: 'ชั้น 2',
       featured: 1,
-      rounds: [
-        { date: day(0), start: '09:00', end: '10:00', label: 'รอบเช้า 1' },
-        { date: day(0), start: '10:30', end: '11:30', label: 'รอบเช้า 2' },
-        { date: day(0), start: '13:00', end: '14:00', label: 'รอบบ่าย 1' },
-        { date: day(1), start: '09:00', end: '10:00', label: 'รอบเช้า 1' },
-        { date: day(1), start: '13:00', end: '14:00', label: 'รอบบ่าย 1' },
+      exhibition_kind: 'permanent',
+      round_template: [
+        { label: 'รอบเช้า', start_time: '09:00', end_time: '10:00', price: 80, capacity: 300 },
+        { label: 'รอบบ่าย', start_time: '13:00', end_time: '14:00', price: 80, capacity: 300 },
       ],
     },
     {
@@ -110,10 +108,10 @@ if (!member) {
       capacity: 250,
       venue: 'ชั้น 4',
       featured: 1,
-      rounds: [
-        { date: day(2), start: '10:00', end: '11:00', label: 'รอบเช้า' },
-        { date: day(2), start: '14:00', end: '15:00', label: 'รอบบ่าย' },
-        { date: day(3), start: '10:00', end: '11:00', label: 'รอบเช้า' },
+      exhibition_kind: 'permanent',
+      round_template: [
+        { label: 'รอบเช้า', start_time: '09:00', end_time: '10:00', price: 80, capacity: 250 },
+        { label: 'รอบบ่าย', start_time: '13:00', end_time: '14:00', price: 80, capacity: 250 },
       ],
     },
     {
@@ -127,10 +125,10 @@ if (!member) {
       capacity: 200,
       venue: 'ชั้น 3',
       featured: 0,
-      rounds: [
-        { date: day(4), start: '09:00', end: '10:00', label: 'รอบเช้า' },
-        { date: day(4), start: '11:00', end: '12:00', label: 'รอบสาย' },
-        { date: day(5), start: '14:00', end: '15:00', label: 'รอบบ่าย' },
+      exhibition_kind: 'permanent',
+      round_template: [
+        { label: 'รอบเช้า', start_time: '09:00', end_time: '10:00', price: 80, capacity: 200 },
+        { label: 'รอบบ่าย', start_time: '13:00', end_time: '14:00', price: 80, capacity: 200 },
       ],
     },
     {
@@ -144,9 +142,34 @@ if (!member) {
       capacity: 180,
       venue: 'ชั้น 1',
       featured: 0,
+      exhibition_kind: 'special',
+      start_date: day(2),
+      end_date: day(14),
       rounds: [
+        { date: day(2), start: '10:00', end: '11:00', label: 'รอบเช้า' },
+        { date: day(2), start: '14:00', end: '15:00', label: 'รอบบ่าย' },
         { date: day(6), start: '10:00', end: '11:00', label: 'รอบเช้า' },
         { date: day(7), start: '13:00', end: '14:00', label: 'รอบบ่าย' },
+      ],
+    },
+    {
+      title: 'นิทรรศการพิเศษ : สมบัติล้ำค่าจากคลังในพระราชวัง',
+      subtitle: 'นิทรรศการพิเศษ ฉลองวาระสำคัญ ประจำปี ๒๕๖๙',
+      description: 'นิทรรศการพิเศษชวนชมสิ่งของล้ำค่าและสมบัติในราชสำนักที่เพิ่งคัดเลือกจากคลังพระคลังมาแสดงเป็นครั้งแรก พร้อมกิจกรรมพิเศษเฉพาะในช่วงนิทรรศการ',
+      category: 'นิทรรศการพิเศษ',
+      image: '/images/exhibitions/archives.jpg',
+      banner: null,
+      price: 150,
+      capacity: 120,
+      venue: 'ห้องนิทรรศการหมุนเวียน ชั้น 1',
+      featured: 0,
+      exhibition_kind: 'special',
+      start_date: day(20),
+      end_date: day(30),
+      rounds: [
+        { date: day(20), start: '09:00', end: '10:30', label: 'รอบเช้า' },
+        { date: day(20), start: '14:00', end: '15:30', label: 'รอบบ่าย' },
+        { date: day(27), start: '09:00', end: '10:30', label: 'รอบเช้า' },
       ],
     },
   ];
@@ -209,8 +232,12 @@ if (!member) {
   for (const raw of events) {
     const ev = raw as Record<string, unknown>;
     if (exists('events', 'slug', slugify(String(ev.title)))) continue;
+    const isPermanent = ev.exhibition_kind === 'permanent' && Array.isArray(ev.round_template);
+    const isSpecial = ev.exhibition_kind === 'special';
     const id = eventRepo.create({
       type: ev.type as never,
+      exhibition_kind: (ev.exhibition_kind as 'permanent' | 'special' | undefined) ?? null,
+      round_template: isPermanent ? JSON.stringify(ev.round_template) : null,
       title: ev.title as string,
       slug: slugify(String(ev.title)),
       subtitle: (ev.subtitle as string) ?? null,
@@ -223,11 +250,15 @@ if (!member) {
       capacity: Number(ev.capacity ?? 0),
       venue: (ev.venue as string) ?? null,
       is_featured: Number(ev.featured ?? 0),
-      start_date: ((ev.rounds as Array<{ date?: string }>)[0]?.date) ?? null,
-      end_date: ((ev.rounds as Array<{ date?: string }>).slice(-1)[0]?.date) ?? null,
+      start_date: isSpecial ? ((ev.start_date as string) ?? null) : null,
+      end_date: isSpecial ? ((ev.end_date as string) ?? null) : null,
     });
-    for (const r of (ev.rounds as Array<{ date: string; start: string; end?: string; label?: string }>)) {
-      eventRepo.createRound({ event_id: id, date: r.date, start_time: r.start, end_time: r.end ?? null, label: r.label ?? null, price: Number(ev.price ?? 0), capacity: Number(ev.capacity ?? 0) });
+    if (isPermanent) {
+      eventRepo.setPermanentTemplate(id, ev.round_template as never);
+    } else {
+      for (const r of (ev.rounds as Array<{ date: string; start: string; end?: string; label?: string }>)) {
+        eventRepo.createRound({ event_id: id, date: r.date, start_time: r.start, end_time: r.end ?? null, label: r.label ?? null, price: Number(ev.price ?? 0), capacity: Number(ev.capacity ?? 0) });
+      }
     }
   }
 

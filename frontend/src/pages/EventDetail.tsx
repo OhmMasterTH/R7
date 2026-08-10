@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { eventsApi } from '@/api';
 import { PageLoader } from '@/components/ui';
 import { BookingCalendar } from '@/components/BookingCalendar';
-import { formatTHB, formatTime, imageSrc } from '@/utils/format';
+import { formatTHB, formatTime, formatDate, imageSrc } from '@/utils/format';
 import { track } from '@/utils/track';
 import { useAuthStore } from '@/stores/auth';
 import { Seal } from './Home';
@@ -82,8 +82,8 @@ export default function EventDetail() {
               หน้าแรก
             </Link>
             <span className="mx-2 text-gold-500/70">/</span>
-            <Link to={isWorkshop ? '/workshops' : '/exhibitions'} className="hover:text-gold-100">
-              {isWorkshop ? 'เวิร์กชอป' : 'นิทรรศการ'}
+            <Link to={isWorkshop ? '/workshops' : event.exhibition_kind === 'special' ? '/exhibitions?tab=special' : '/exhibitions'} className="hover:text-gold-100">
+              {isWorkshop ? 'เวิร์กชอป' : event.exhibition_kind === 'special' ? 'นิทรรศการพิเศษ' : 'นิทรรศการ'}
             </Link>
             <span className="mx-2 text-gold-500/70">/</span>
             <span className="text-primary-100">{event.title}</span>
@@ -116,7 +116,7 @@ export default function EventDetail() {
                     />
                   ) : null}
                   <span className="badge absolute left-3 top-3 bg-primary-900/75 text-gold-200 backdrop-blur-sm">
-                    {isWorkshop ? 'เวิร์กชอป' : 'นิทรรศการถาวร'}
+                    {isWorkshop ? 'เวิร์กชอป' : event.exhibition_kind === 'special' ? 'นิทรรศการพิเศษ' : 'นิทรรศการถาวร'}
                   </span>
                 </div>
               </div>
@@ -126,7 +126,7 @@ export default function EventDetail() {
               <div className="flex items-center gap-3">
                 <Seal className="h-4 w-4 text-gold-400" />
                 <span className="font-ui text-[11px] uppercase tracking-[0.3em] text-gold-300">
-                  {isWorkshop ? 'กิจกรรมลงมือทำ' : 'นิทรรศการถาวร'}
+                  {isWorkshop ? 'กิจกรรมลงมือทำ' : event.exhibition_kind === 'special' ? 'นิทรรศการชั่วคราว' : 'นิทรรศการถาวร'}
                 </span>
                 <span className="rule-gold flex-1 opacity-80" />
               </div>
@@ -143,6 +143,11 @@ export default function EventDetail() {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/40 bg-white/5 px-3 py-1.5 font-ui text-xs text-gold-200">
                   ความจุ {event.capacity} ที่ / รอบ
                 </span>
+                {event.start_date && event.end_date ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/40 bg-white/5 px-3 py-1.5 font-ui text-xs text-gold-200">
+                    จัดแสดง {formatDate(event.start_date)} – {formatDate(event.end_date)}
+                  </span>
+                ) : null}
                 {event.instructor ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/40 bg-white/5 px-3 py-1.5 font-ui text-xs text-gold-200">
                     วิทยากร {event.instructor}
@@ -175,7 +180,9 @@ export default function EventDetail() {
           <dl className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             <div className="rounded-xl border border-gold-100 bg-white p-4 shadow-soft">
               <dt className="font-ui text-[11px] uppercase tracking-wider text-gray-400">ประเภท</dt>
-              <dd className="mt-1 font-bold text-ink">{isWorkshop ? 'เวิร์กชอป' : 'นิทรรศการ'}</dd>
+              <dd className="mt-1 font-bold text-ink">
+                {isWorkshop ? 'เวิร์กชอป' : event.exhibition_kind === 'special' ? 'นิทรรศการพิเศษ' : 'นิทรรศการถาวร'}
+              </dd>
             </div>
             <div className="rounded-xl border border-gold-100 bg-white p-4 shadow-soft">
               <dt className="font-ui text-[11px] uppercase tracking-wider text-gray-400">สถานที่</dt>

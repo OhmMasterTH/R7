@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { migrate } from './database/db.js';
+import { eventRepo } from './repositories/eventRepo.js';
 import routes from './routes/index.js';
 import { notFoundHandler, errorHandler } from './middleware/error.js';
 
@@ -46,6 +47,7 @@ app.use(errorHandler);
 
 // Start
 migrate();
+eventRepo.ensurePermanentRounds();
 const launched = config.nodeEnv !== 'test';
 if (launched) {
   app.listen(config.port, () => {

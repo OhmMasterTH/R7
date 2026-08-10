@@ -62,9 +62,19 @@ export interface EventRound {
   status: string;
 }
 
+export interface RoundTemplateSlot {
+  label: string;
+  start_time: string;
+  end_time: string | null;
+  price: number;
+  capacity: number;
+}
+
 export interface MuseumEvent {
   id: number;
   type: 'exhibition' | 'workshop' | 'event';
+  exhibition_kind?: 'permanent' | 'special' | null;
+  round_template?: RoundTemplateSlot[] | null;
   title: string;
   slug: string | null;
   subtitle: string | null;

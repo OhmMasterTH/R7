@@ -20,6 +20,12 @@ export function migrate(): void {
   if (cols.length && !cols.some((c) => c.name === 'group_name')) {
     db.exec('ALTER TABLE bookings ADD COLUMN group_name TEXT');
   }
+  const ecols = db.prepare("PRAGMA table_info(events)").all() as Array<{ name: string }>;
+  if (ecols.length) {
+    if (!ecols.some((c) => c.name === 'exhibition_kind')) db.exec('ALTER TABLE events ADD COLUMN exhibition_kind TEXT');
+    if (!ecols.some((c) => c.name === 'round_template')) db.exec('ALTER TABLE events ADD COLUMN round_template TEXT');
+    db.exec("UPDATE events SET exhibition_kind = 'permanent' WHERE type = 'exhibition' AND exhibition_kind IS NULL");
+  }
   console.log('[db] migrations applied');
 }
 

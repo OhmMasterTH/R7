@@ -12,7 +12,7 @@ export const authApi = {
 };
 
 export const eventsApi = {
-  list: (params?: { type?: string; search?: string; category?: string; page?: number; limit?: number; featured?: boolean }) =>
+  list: (params?: { type?: string; search?: string; category?: string; page?: number; limit?: number; featured?: boolean; exhibition_kind?: 'permanent' | 'special' }) =>
     api.get('/events', { params }).then((r) => r.data),
   detail: (slug: string) => api.get(`/events/${slug}`).then((r) => r.data),
   categories: () => api.get('/event-categories').then((r) => r.data),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { eventsApi, shopApi, newsApi, settingsApi } from '@/api';
 import { SkeletonCard } from '@/components/ui';
 import { useCartStore } from '@/stores/cart';
@@ -13,7 +14,9 @@ import type { MuseumEvent, Product } from '@/types';
 type NewsItem = { id: number; title: string; summary: string | null; image: string | null; published_at: string | null; slug: string | null };
 
 export default function Home() {
-  const { data: exhibitions } = useQuery({ queryKey: ['events', 'exhibition'], queryFn: () => eventsApi.list({ type: 'exhibition', limit: 4 }) });
+  const { t } = useTranslation();
+  const { data: exhibitions } = useQuery({ queryKey: ['events', 'exhibition', 'permanent'], queryFn: () => eventsApi.list({ type: 'exhibition', exhibition_kind: 'permanent', limit: 4 }) });
+  const { data: specials } = useQuery({ queryKey: ['events', 'exhibition', 'special'], queryFn: () => eventsApi.list({ type: 'exhibition', exhibition_kind: 'special', limit: 4 }) });
   const { data: workshops } = useQuery({ queryKey: ['events', 'workshop'], queryFn: () => eventsApi.list({ type: 'workshop', limit: 3 }) });
   const { data: products } = useQuery({ queryKey: ['shop', 'featured'], queryFn: () => shopApi.products({ limit: 4 }) });
   const { data: news } = useQuery({ queryKey: ['news'], queryFn: () => newsApi.list() });
@@ -37,14 +40,12 @@ export default function Home() {
           <SectionHead
             dark
             index="PERMANENT"
-            label="คอลเลกชันถาวร"
-            title="นิทรรศการถาวร"
+            label={t('home.permanentLabel')}
+            title={t('home.permanentTitle')}
             to="/exhibitions"
-            action="ดูทั้งหมด"
+            action={t('home.viewAll')}
           />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/70">
-            จัดแสดงถาวร ณ อาคารกรมโยธาธิการเดิม เปิดให้ชมทุกวันอังคาร – อาทิตย์ เวลา 09:00 – 17:00 น.
-          </p>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/70">{t('home.permanentDesc')}</p>
 
           {hallList.length > 0 ? (
             <div className="mt-12 grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
@@ -77,10 +78,28 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Special exhibitions */}
+      <section className="border-t border-ink/5 bg-paper/60">
+        <div className="container-museam py-20 lg:py-24">
+          <SectionHead index="SPECIAL" label={t('home.specialLabel')} title={t('home.specialTitle')} to="/exhibitions?tab=special" action={t('home.specialAll')} />
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {specials ? (
+              specials.data.length ? (
+                specials.data.map((e: MuseumEvent, i: number) => <SpecialCard key={e.id} event={e} index={i} />)
+              ) : (
+                <p className="text-sm text-gray-500">{t('home.specialEmpty')}</p>
+              )
+            ) : (
+              [0, 1, 2, 3].map((i) => <SkeletonCard key={i} />)
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Workshops */}
       <section className="bg-paper/60">
         <div className="container-museam py-20 lg:py-24">
-          <SectionHead index="EVENTS" label="ลงมือทำ" title="เวิร์กชอปยอดนิยม" to="/workshops" action="ดูเวิร์กชอปทั้งหมด" />
+          <SectionHead index="EVENTS" label={t('home.workshopLabel')} title={t('home.workshopTitle')} to="/workshops" action={t('home.workshopAll')} />
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {workshops ? workshops.data.map((e: MuseumEvent, i: number) => <WorkshopCard key={e.id} event={e} index={i} />) : [0, 1, 2].map((i) => <SkeletonCard key={i} />)}
           </div>
@@ -90,7 +109,7 @@ export default function Home() {
       {/* Shop */}
       <section className="border-t border-ink/5 bg-paper">
         <div className="container-museam py-20 lg:py-24">
-          <SectionHead index="SHOP" label="ร้านของที่ระลึก" title="ของที่ระลึกจากร้านพิพิธภัณฑ์" to="/shop" action="ช้อปทั้งหมด" />
+          <SectionHead index="SHOP" label={t('home.shopLabel')} title={t('home.shopTitle')} to="/shop" action={t('home.shopAll')} />
           <div className="mt-12 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
             {products ? products.data.map((pdt: Product, i: number) => <ShopCard key={pdt.id} product={pdt} index={i} />) : [0, 1, 2, 3].map((i) => <SkeletonCard key={i} />)}
           </div>
@@ -103,10 +122,10 @@ export default function Home() {
         <div className="container-museam relative">
           <div className="grid items-center gap-10 lg:grid-cols-[1.5fr_1fr]">
             <div>
-              <SectionHead dark index="MEMBERSHIP" label="สิทธิพิเศษสำหรับสมาชิก" title="เป็นสมาชิก รับสิทธิพิเศษมากมาย" />
-              <p className="mt-5 max-w-lg text-white/70">สะสมคะแนนทุกครั้งที่เข้าชมและซื้อสินค้า พร้อมรับส่วนลดและสิทธิ์ก่อนใครในทุกกิจกรรม</p>
+              <SectionHead dark index="MEMBERSHIP" label={t('home.membershipLabel')} title={t('home.membershipTitle')} />
+              <p className="mt-5 max-w-lg text-white/70">{t('home.membershipDesc')}</p>
               <ul className="mt-8 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {['ส่วนลดค่าเข้าชมและสินค้า', 'คะแนนสะสมแลกสิทธิ์', 'จองสิทธิ์ก่อนใคร', 'ข่าวสารและกิจกรรมพิเศษ'].map((b) => (
+                {(t('home.membershipBenefits', { returnObjects: true }) as unknown as string[]).map((b) => (
                   <li key={b} className="flex items-center gap-3">
                     <span className="h-1.5 w-1.5 flex-none rounded-full bg-gold-400" />
                     <span className="text-sm text-gold-100/90">{b}</span>
@@ -115,8 +134,8 @@ export default function Home() {
               </ul>
             </div>
             <div className="flex flex-col items-start gap-3 lg:items-end">
-              <Link to="/register" className="btn-gold px-7 py-3.5 text-base">สมัครสมาชิกฟรี</Link>
-              <p className="font-ui text-xs text-gold-200/50">เริ่มสะสมคะแนนได้ตั้งแต่วันแรกที่เข้าชม</p>
+              <Link to="/register" className="btn-gold px-7 py-3.5 text-base">{t('home.membershipCta')}</Link>
+              <p className="font-ui text-xs text-gold-200/50">{t('home.membershipNote')}</p>
             </div>
           </div>
         </div>
@@ -125,7 +144,7 @@ export default function Home() {
       {/* News */}
       <section className="border-t border-ink/5 bg-paper/60">
         <div className="container-museam py-20 lg:py-24">
-          <SectionHead index="NEWS" label="ประกาศจากพิพิธภัณฑ์" title="ข่าวสารล่าสุด" to="/news" action="ข่าวทั้งหมด" />
+          <SectionHead index="NEWS" label={t('home.newsLabel')} title={t('home.newsTitle')} to="/news" action={t('home.newsAll')} />
           <div className="mt-12 divide-y divide-ink/10 border-y border-ink/10">
             {news ? news.data.slice(0, 4).map((n: NewsItem, i: number) => <NewsRow key={n.id} item={n} index={i} />) : [0, 1, 2, 3].map((i) => <NewsRowSkeleton key={i} />)}
           </div>
@@ -136,13 +155,14 @@ export default function Home() {
 }
 
 function Hero({ tagline, description }: { tagline?: string; description?: string }) {
+  const { t } = useTranslation();
   return (
     <section className="relative flex min-h-[640px] items-end overflow-hidden lg:min-h-[720px]">
       <div
         className="absolute inset-0 bg-cover bg-center"
         style={{ backgroundImage: 'url(/images/hero-bg.webp)' }}
         role="img"
-        aria-label="ภาพแนะนำพิพิธภัณฑ์"
+        aria-label={t('home.heroAria')}
       />
 
       <div className="absolute inset-0 bg-gradient-to-t from-[#1c0d11] via-[#1c0d11]/55 to-black/20" />
@@ -152,25 +172,25 @@ function Hero({ tagline, description }: { tagline?: string; description?: string
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }}>
           <div className="mb-7 flex items-center gap-3">
             <span className="h-px w-10 bg-gold-400" />
-            <p className="font-ui text-[11px] uppercase tracking-[0.3em] text-gold-300">{tagline ?? 'เฉลิมพระเกียรติและรำลึกถึงรัชกาลที่ ๗'}</p>
+            <p className="font-ui text-[11px] uppercase tracking-[0.3em] text-gold-300">{tagline ?? t('home.heroTagline')}</p>
           </div>
 
           <h1 className="max-w-4xl font-serif text-4xl font-extrabold leading-[1.12] text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.45)] sm:text-6xl lg:text-7xl">
-            พิพิธภัณฑ์
-            <span className="block text-gold-200">พระบาทสมเด็จพระปกเกล้าเจ้าอยู่หัว</span>
+            {t('home.heroTitle1')}
+            <span className="block text-gold-200">{t('home.heroTitle2')}</span>
           </h1>
-          <p className="mt-4 max-w-2xl font-serif text-lg font-semibold text-white/85 sm:text-xl">รำลึกถึงราชันผู้ทรงธรรมแห่งกรุงรัตนโกสินทร์</p>
-          <p className="mt-3 max-w-xl leading-relaxed text-white/70">{description ?? 'ชมพระราชประวัติ ข้าวของเครื่องใช้ส่วนพระองค์ และจดหมายเหตุ ณ อาคารกรมโยธาธิการเดิม ผ่านฟ้าลีลาศ'}</p>
+          <p className="mt-4 max-w-2xl font-serif text-lg font-semibold text-white/85 sm:text-xl">{t('home.heroSub')}</p>
+          <p className="mt-3 max-w-xl leading-relaxed text-white/70">{description ?? t('home.heroDesc')}</p>
 
           <div className="mt-9 flex flex-wrap gap-3">
-            <Link to="/exhibitions" className="btn-gold px-7 py-3.5 text-base">จองบัตรเข้าชมนิทรรศการ</Link>
-            <Link to="/workshops" className="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">เวิร์กชอป</Link>
+            <Link to="/exhibitions" className="btn-gold px-7 py-3.5 text-base">{t('home.heroCtaBooking')}</Link>
+            <Link to="/workshops" className="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">{t('home.heroCtaWorkshop')}</Link>
           </div>
 
           <div className="mt-12 grid max-w-2xl grid-cols-1 gap-y-3 border-t border-white/15 pt-6 font-ui text-[11px] uppercase tracking-[0.22em] text-white/60 sm:grid-cols-3 sm:gap-x-6">
-            <span>เปิดอังคาร – อาทิตย์</span>
-            <span>09:00 – 17:00 น.</span>
-            <span className="text-gold-300/90">เข้าชมถาวร · จองล่วงหน้า</span>
+            <span>{t('home.heroOpenDays')}</span>
+            <span>{t('home.heroOpenHours')}</span>
+            <span className="text-gold-300/90">{t('home.heroPermanent')}</span>
           </div>
         </motion.div>
       </div>
@@ -213,7 +233,44 @@ function SectionHead({
   );
 }
 
+function SpecialCard({ event, index }: { event: MuseumEvent; index: number }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'th-TH';
+  const path = `/events/${event.slug}`;
+  const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) : '');
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.5, delay: index * 0.07 }}
+      className="h-full"
+    >
+      <Link to={path} className="group flex h-full flex-col overflow-hidden rounded-xl border border-ink/10 bg-white transition duration-500 hover:-translate-y-1 hover:shadow-lift">
+        <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-primary-50 to-gold-50">
+          {event.image ? <img src={imageSrc(event.image)} alt={event.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" /> : null}
+          <span className="absolute left-3 top-3 rounded-full bg-primary-900/85 px-3 py-1 font-ui text-[11px] font-medium tracking-wide text-gold-200 backdrop-blur-sm">{t('home.specialBadge')}</span>
+        </div>
+        <div className="flex flex-1 flex-col p-5">
+          <p className="font-ui text-[11px] font-semibold text-primary-600">
+            {event.start_date && event.end_date ? `${fmt(event.start_date)} – ${fmt(event.end_date)}` : ''}
+          </p>
+          <h3 className="mt-1.5 line-clamp-2 font-serif text-lg font-bold text-ink">{event.title}</h3>
+          {event.subtitle ? <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-relaxed text-gray-500">{event.subtitle}</p> : <div className="flex-1" />}
+          <div className="mt-4 flex items-center justify-between border-t border-ink/5 pt-4">
+            <span className="text-sm font-bold text-primary-600">
+              {formatTHB(event.price)} <span className="font-normal text-gray-400">{t('common.perPerson')}</span>
+            </span>
+            <span className="font-ui text-xs font-semibold text-primary-600 transition-transform group-hover:translate-x-1">{t('common.registerNow')}</span>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
 function WorkshopCard({ event, index }: { event: MuseumEvent; index: number }) {
+  const { t } = useTranslation();
   const nextRound = event.rounds?.[0];
   const path = `/workshops/${event.slug}`;
   return (
@@ -236,15 +293,15 @@ function WorkshopCard({ event, index }: { event: MuseumEvent; index: number }) {
           )}
         </div>
         <div className="flex flex-1 flex-col p-5">
-          <span className="font-ui text-[10px] uppercase tracking-[0.25em] text-primary-500">{event.category ?? 'กิจกรรม'}</span>
+          <span className="font-ui text-[10px] uppercase tracking-[0.25em] text-primary-500">{event.category ?? t('common.news')}</span>
           <h3 className="mt-1.5 line-clamp-1 font-serif text-lg font-bold text-ink">{event.title}</h3>
-          {event.instructor && <p className="mt-0.5 font-ui text-xs text-gray-400">วิทยากร · {event.instructor}</p>}
+          {event.instructor && <p className="mt-0.5 font-ui text-xs text-gray-400">{t('home.workshopInstructor', { name: event.instructor })}</p>}
           <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-relaxed text-gray-500">{event.subtitle}</p>
           <div className="mt-4 flex items-center justify-between border-t border-ink/5 pt-4">
             <span className="text-sm font-bold text-primary-600">
-              {formatTHB(event.price)} <span className="font-normal text-gray-400">/คน</span>
+              {formatTHB(event.price)} <span className="font-normal text-gray-400">{t('common.perPerson')}</span>
             </span>
-            <span className="font-ui text-xs font-semibold text-primary-600 transition-transform group-hover:translate-x-1">ลงทะเบียน →</span>
+            <span className="font-ui text-xs font-semibold text-primary-600 transition-transform group-hover:translate-x-1">{t('common.registerNow')}</span>
           </div>
         </div>
       </Link>
@@ -255,6 +312,7 @@ function WorkshopCard({ event, index }: { event: MuseumEvent; index: number }) {
 function ShopCard({ product, index }: { product: Product; index: number }) {
   const add = useCartStore((s) => s.add);
   const toast = useToast();
+  const { t } = useTranslation();
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -274,10 +332,10 @@ function ShopCard({ product, index }: { product: Product; index: number }) {
           </div>
           {product.compare_price && product.compare_price > product.price ? (
             <span className="absolute left-2.5 top-2.5 rounded-full bg-primary-600 px-2.5 py-0.5 font-ui text-[11px] font-semibold text-gold-200">
-              ลด {Math.round(((product.compare_price - product.price) / product.compare_price) * 100)}%
+              {t('common.discountPercent', { percent: Math.round(((product.compare_price - product.price) / product.compare_price) * 100) })}
             </span>
           ) : null}
-          {product.stock === 0 && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sm font-bold text-white">สินค้าหมด</span>}
+          {product.stock === 0 && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sm font-bold text-white">{t('common.soldOut')}</span>}
         </Link>
         <div className="flex flex-1 flex-col p-4">
           <Link to={`/shop/${product.id}`} className="line-clamp-1 text-sm font-semibold text-ink transition hover:text-primary-600">
@@ -296,11 +354,11 @@ function ShopCard({ product, index }: { product: Product; index: number }) {
             disabled={product.stock === 0}
             onClick={() => {
               add(product.id, 1);
-              toast.success('เพิ่มสินค้าลงตะกร้าแล้ว');
+              toast.success(t('common.addedToCart'));
               track('add_to_cart', { product_id: product.id, product_name: product.name, price: product.price }, { category: 'shop' });
             }}
           >
-            + ใส่ตะกร้า
+            {t('common.addToCart')}
           </button>
         </div>
       </div>
@@ -309,7 +367,9 @@ function ShopCard({ product, index }: { product: Product; index: number }) {
 }
 
 function NewsRow({ item, index }: { item: NewsItem; index: number }) {
+  const { t, i18n } = useTranslation();
   const date = item.published_at ? new Date(item.published_at) : null;
+  const locale = i18n.language === 'en' ? 'en-US' : 'th-TH';
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -323,7 +383,7 @@ function NewsRow({ item, index }: { item: NewsItem; index: number }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-ui text-[10px] uppercase tracking-[0.25em] text-gray-400">
-            {date ? date.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' }) : 'ข่าว'}
+            {date ? date.toLocaleDateString(locale, { month: 'short', year: 'numeric' }) : t('common.news')}
           </p>
           <h3 className="mt-1 line-clamp-1 font-serif text-lg font-bold text-ink transition group-hover:text-primary-600 sm:text-xl">{item.title}</h3>
           <p className="mt-1 line-clamp-1 text-sm text-gray-500">{item.summary}</p>
@@ -348,6 +408,7 @@ function NewsRowSkeleton() {
 }
 
 function ExhibitionStage({ halls }: { halls: MuseumEvent[] }) {
+  const { t } = useTranslation();
   const [activeId, setActiveId] = useState<number | null>(null);
   const active = halls.find((h) => h.id === activeId) ?? halls.find((h) => h.id === 1) ?? halls[0];
   const [ratio, setRatio] = useState<number>(4 / 5);
@@ -388,7 +449,7 @@ function ExhibitionStage({ halls }: { halls: MuseumEvent[] }) {
                 ) : null;
               })}
               <span className="absolute left-3 top-3 rounded-full bg-[#1c0d11]/85 px-3 py-1 font-ui text-[11px] font-medium tracking-wide text-gold-200 backdrop-blur-sm">
-                นิทรรศการถาวร
+                {t('home.hallPermanent')}
               </span>
             </div>
           </div>
@@ -400,21 +461,21 @@ function ExhibitionStage({ halls }: { halls: MuseumEvent[] }) {
             transition={{ duration: 0.4 }}
             className="mt-6 border-t border-white/10 pt-5"
           >
-            <p className="font-ui text-[11px] uppercase tracking-[0.3em] text-gold-300">เปิดชมถาวร · Hall {active.id}</p>
+            <p className="font-ui text-[11px] uppercase tracking-[0.3em] text-gold-300">{t('home.hallOpen', { id: active.id })}</p>
             <h3 className="mt-2 font-serif text-2xl font-bold leading-snug text-white transition group-hover:text-gold-200 sm:text-3xl">{active.title}</h3>
             {active.subtitle ? <p className="mt-2 text-sm leading-relaxed text-white/65">{active.subtitle}</p> : null}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
               <p className="font-ui text-xs text-white/45">
-                {formatTHB(active.price)} บาท · ความจุ {active.capacity} ที่
-                {nextRound?.date ? ` · รอบถัดไป ${formatDate(nextRound.date)}` : ''}
+                {t('home.hallPrice', { price: formatTHB(active.price), capacity: active.capacity })}
+                {nextRound?.date ? t('home.hallNextRound', { date: formatDate(nextRound.date) }) : ''}
               </p>
-              <span className="font-ui text-sm font-semibold text-gold-300 transition-transform group-hover:translate-x-1">จองบัตรเข้าชม →</span>
+              <span className="font-ui text-sm font-semibold text-gold-300 transition-transform group-hover:translate-x-1">{t('home.hallBook')}</span>
             </div>
           </motion.div>
         </Link>
       </motion.div>
 
-      <div className="flex flex-col" role="listbox" aria-label="เลือกห้องนิทรรศการ">
+      <div className="flex flex-col" role="listbox" aria-label={t('home.hallAria')}>
         {halls.map((h, i) => (
           <HallRow key={h.id} hall={h} index={i} active={h.id === active.id} onSelect={() => setActiveId(h.id)} />
         ))}
@@ -424,6 +485,7 @@ function ExhibitionStage({ halls }: { halls: MuseumEvent[] }) {
 }
 
 function HallRow({ hall, index, active, onSelect }: { hall: MuseumEvent; index: number; active: boolean; onSelect: () => void }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"

@@ -60,6 +60,8 @@ CREATE TABLE IF NOT EXISTS member_points (
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   type TEXT NOT NULL CHECK(type IN ('exhibition','workshop','event')),
+  exhibition_kind TEXT CHECK(exhibition_kind IN ('permanent','special')),
+  round_template TEXT,
   title TEXT NOT NULL,
   slug TEXT UNIQUE,
   subtitle TEXT,
