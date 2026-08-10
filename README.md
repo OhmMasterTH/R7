@@ -20,7 +20,8 @@
 - [Database Schema](#database-schema)
 - [API Endpoints](#api-endpoints)
 - [งานที่ปรับปรุงล่าสุด](#งานที่ปรับปรุงล่าสุด)
-- [จุดที่ยังไม่ได้ทำ (Gap vs Blueprint)](#จุดที่ยังไม่ได้ทำ-gap-vs-blueprint)
+- [สถานะตาม Project Compliance Checklist](#สถานะตาม-project-compliance-checklist)
+- [จุดที่ยังไม่ได้ทำ (Gap)](#จุดที่ยังไม่ได้ท---gap)
 
 ---
 
@@ -218,6 +219,9 @@ Role ที่ตั้งอ้างอิงใน `backend/src/routes/index.
 
 ## งานที่ปรับล่าสุด (Recent Work — ใช้กับโค้ดปัจจุบัน)
 
+- **ระบบคุกกี้ PDPA + วิเคราะห์พฤติกรรม (opt-in)**: Cookie banner (จำเป็น/วิเคราะห์), ตาราง `analytics_events`, track `page_view / view_event / view_product / add_to_cart`, หน้า Admin `/admin/analytics` (สรุป + เหตุการณ์ล่าสุด), ลิงก์ "การตั้งค่าคุกกี้" ใน Footer
+- **อัปโหลดรูปกิจกรรม**: ฟอร์ม `/admin/events` เลือกรูป 1 ภาพ (upload → `/uploads/...`) พร้อม preview ก่อนบันทึก
+- **หน้าแรก redesign (museum editorial style)**: Hero ใหม่ (ชื่อพิพิธภัณฑ์ h1 + `hero-bg.webp`), placard label, hall index 01/02/03, editorial news list
 - **BookingFlow ปรับใหม่**: 2 ขั้นจริง (activity → payment → done), ดีไซน์การ์ดสรุปตั๋วแบบ ticket-stub (แถบสีแดงทอง + เส้นประ), section หมายเลข 1-4, sticky aside ตลอดการเลื่อน (`lg:sticky lg:top-24`)
 - **การเลือกกิจกรรมเพิ่ม**: เลือกนิทรรศการ (event) ก่อน → แล้วเลือกรอบ (grouped)
 - **กฎผู้ร่วม 4 ข้อ** (ดูด้านบน) + Excel import ตรวจ `canAdd`
@@ -229,21 +233,75 @@ Role ที่ตั้งอ้างอิงใน `backend/src/routes/index.
 
 ---
 
-## จุดที่ยังไม่ได้ทำ (Gap vs Blueprint)
+## สถานะตาม Project Compliance Checklist
 
-จากตรวจสอบ blueprint แล้วยังมีช่องว่างที่ยังไม่ได้เติม:
+ตรวจสถานะจากโค้ดจริงตาม `Digital_Museum_Platform_Compliance_Checklist.md`:
 
-| Gap | สถานะ |
-| --- | --- |
-| Calendar View ใน AdminBookings | library ติดตั้งแล้ว (`@fullcalendar/*`) — ยังไม่ต่อใช้งาน |
-| Reports บนฝั่ง server (Excel/PDF export, download) | ตอนนี้ export CSV ฝั่ง client เท่านั้น — หัวคอลัมน์เป็น key ภาษาอังกฤษ |
-| Report ตาราง Coupon / Workshop / Visitor | ยังไม่มี tab เหล่านี้ |
-| React Hook Form | มีใน dependency แต่โค้ดใช้ useState ตรง |
-| Swagger API docs | ยังไม่มี |
-| Docker / `Dockerfile` / `docker-compose` | ยังไม่มี |
-| `.env.example` | ยังไม่มี (ค่า fallback ใน config.ts อยู่แล้ว) |
-| ESLint / Prettier config | ยังไม่มี |
-| Social login จริง (Google/Facebook/LINE) | ต้องตั้ง env จริงก่อนใช้งาน |
+> สถานะ: ✅ ทำแล้ว · 🟡 บางส่วน/ต้องปรับ · ❌ ยังไม่ได้ทำ · ⬜ ยังไม่ตรวจสอบ
+
+### สรุปโดยรวม (Overall)
+
+| ข้อ | หมวด (อ้างอิง checklist) | สถานะ | หมายเหตุ |
+| --- | --- | --- | --- |
+| TOR 6.4.1.1 | Unified Booking System / Multi-Event | 🟡 | จองได้หลายรอบ/หลายกิจกรรมในครั้งเดียว แต่ยังไม่ validate เวลาทับซ้อน |
+| TOR 6.4.1.1(2) | Waiting List | 🟡 | มีคิว + position + notify/reserve ด้วยมือ ยังไม่มี auto-promote เต็มขั้นตอน |
+| TOR 6.4.1.1(3) | E-Ticket / QR Code | ✅ | QR ผูก booking, เช็คอินกันซ้ำ, expired/cancelled ใช้ไม่ได้, PDF ตั๋ว, regenerate |
+| TOR 6.4.1.1(4) | Staff Dashboard | 🟡 | stats + charts ครบหลัก แต่ยังไม่มีวิทยากร/staff assignment/metric บางตัว |
+| TOR 6.4.1.2(2) | Full Capacity | ✅ | reserve แบบ atomic ใน transaction ไม่เกิด overbooking, คืนที่นั่งเมื่อยกเลิก |
+| TOR 6.4.1.2(3) | Booking Confirmation | 🟡 | Email+SMS+notification + timestamp แต่ยังไม่มี reminder อัตโนมัติก่อนวันเข้าชม |
+| TOR 6.4.1.2(4) | Group Booking | 🟡 | กลุ่ม + อนุมัติ + Excel upload แต่ยังไม่มี assign guide/วิทยากร |
+| TOR 6.4.1.3(1) | Single Sign-on | 🟡 | Google ต่อจริงแล้ว, Facebook/LINE เป็น config รอตั้งค่า env |
+| TOR 6.4.1.3(2) | Point Accumulation | ✅ | Check-in/เข้าชม/ซื้อ/กิจกรรม, ปรับคะแนน admin, history, audit |
+| TOR 6.4.1.3(3) | Membership Tier | ✅ | Tier CRUD, เกณฑ์คำนวณ, upgrade อัตโนมัติ, ส่วนลดตาม tier |
+| TOR 6.4.1.4(1) | Product Catalog | ✅ | CRUD + หมวด + ค้นหา + สถานะ + ภาพสินค้า |
+| TOR 6.4.1.4(2) | Cart / Checkout | ✅ | ตะกร้า, ลดราคา, คูปอง, คะแนน, shipping, ตรวจสต็อก |
+| TOR 6.4.1.4(3) | Payment Gateway | 🟡 | QR PromptPay/บัตร/Mobile Banking (mock ยืนยันเอง) ยังไม่ต่อ gateway จริง/ไม่มี webhook |
+| TOR 6.4.1.4(4) | Order Tracking | 🟡 | มีสถานะออเดอร์ + tracking_no + admin อัปเดต |
+| TOR 6.4.1.5(1) | Responsive | ✅ | Tailwind responsive ทั้งหน้า public + admin |
+| TOR 6.4.1.5(2) | Browser Compatibility | ⬜ | ยังไม่ได้ทดสอบจริง (Edge/Chrome/Firefox/Safari) |
+| TOR 6.4.1.5(3) | Thai / English | ❌ | ไทยอย่างเดียว ยังไม่มี i18n / language switcher |
+| TOR 6.4.1.5(4) | Accessibility (WCAG 2.0 AA) | 🟡 | Semantic + label มีพื้นฐาน แต่ยังไม่มี automated scan/รายงาน/ทดสอบ keyboard เต็ม |
+| TOR 6.4.1.5(5) | 200 Concurrent Users | ❌ | ยังไม่ได้ load test / race condition test |
+| TOR 6.4.1.5(6) | CMS / Website Mgmt | 🟡 | จัดการ News + Events + Settings ได้ แต่ยังไม่มีจัดการ Menu/Page/Banner |
+| TOR 6.4.1.5(7) | User / Admin Manual | ❌ | ยังไม่มีเอกสาร manual / video tutorial |
+| TOR 6.4.1.5(8) | Dashboard & Reporting | ✅ | bookings/checkins/sales/waiting/points + export |
+| TOR 6.4.1.5(8) | Export CSV/PDF/Text | 🟡 | XLSX (server) + CSV (client) แต่ยังไม่มี PDF/Text report export |
+| TOR 6.4.1.5(9) | Ticket / Round Mgmt | ✅ | สร้าง/แก้/ลบ/เปิด/ปิดรอบ, กำหนดวัน/เวลา/capacity/ราคา/สถานะ |
+| TOR 6.4.1.5(10) | User Booking Mgmt | 🟡 | สร้าง/ดู/ยกเลิก/ประวัติ/ตั๋ว/QR ได้ แต่ยังไม่มีแก้ไข (update) การจอง |
+| TOR 6.4.1.5(11) | Admin Booking Mgmt | 🟡 | ดู/ค้น/กรอง/อนุมัติ/ปฏิเสธ/ยกเลิก/คืนเงิน ยังไม่มีเปลี่ยนรอบ/assign staff |
+| TOR 6.4.1.5(12) | Capacity / Open-Close | ✅ | กำหนด capacity, เปิด/ปิดรอบ, กันลดต่ำกว่า confirmed |
+| TOR 6.4.1.5(13) | Admin Notification | 🟡 | test email/SMS + notification ในระบบ ยังไม่มี auto-alert ครบทุกรายการ |
+| — | Authentication & Authorization | ✅ | RBAC 5 roles, API gated, กัน object ของผู้อื่น |
+| — | PDPA & Privacy | 🟡 | Cookie consent (opt-in) + analytics tracking แล้ว แต่ยังไม่มีหน้า Privacy Policy |
+| — | Security | 🟡 | security headers, JWT, password hashing, validation มีแล้ว ยังไม่มี rate limit/brute-force |
+| — | Audit Log | 🟡 | activity log มี action/entity/ip แต่ยังไม่มี before/after diff |
+| — | Backup & Recovery | ❌ | ยังไม่มี script / schedule / restore test |
+| — | Public Website (หน้า) | 🟡 | Home/Events/News/Shop/Contact/Membership มี แต่ยังไม่มี Search + Privacy Policy + Calendar |
 
 ---
+
+## จุดที่ยังไม่ได้ทำ (Gap)
+
+จากตาราง Compliance ด้านบน รายการที่ยังต้องปิดก่อนตรวจรับ (เรียงตาม priority):
+
+| # | Gap | หมวด | Priority | สถานะ |
+| --- | --- | --- | --- | --- |
+| 1 | ภาษาไทย/อังกฤษ (i18n + language switcher) | TOR 6.4.1.5(3) | P1 | ❌ |
+| 2 | Load test 200 concurrent + race condition | TOR 6.4.1.5(5) | P0 | ❌ |
+| 3 | Privacy Policy หน้าเว็บ (เก็บวันที่/เวอร์ชัน) | PDPA | P0 | ❌ |
+| 4 | Payment gateway จริง (webhook/callback, idempotency) | TOR 6.4.1.4(3) | P0 | 🟡 mock |
+| 5 | Auto-promote Waiting List + reminder ก่อนวันเข้าชม | TOR 6.4.1.1(2) | P0 | 🟡 |
+| 6 | User / Admin Manual + video tutorial | TOR 6.4.1.5(7) | P3 | ❌ |
+| 7 | Backup & recovery (script/schedule/restore test) | Sec 43 | P0 | ❌ |
+| 8 | Rate limiting / brute-force protection | Sec 41 | P1 | ❌ |
+| 9 | Search + Event Calendar หน้าสาธารณะ | Sec 4.1 | P1 | ❌ |
+| 10 | CMS Menu/Page/Banner | TOR 6.4.1.5(6) | P1 | ❌ |
+| 11 | PDF/Text report export (มีแค่ XLSX+CSV) | TOR 6.4.1.5(8) | P1 | 🟡 |
+| 12 | Browser compatibility test evidence | TOR 6.4.1.5(2) | P1 | ⬜ |
+| 13 | Accessibility scan/report (WCAG 2.0 AA) | TOR 6.4.1.5(4) | P1 | 🟡 |
+| 14 | Time-conflict validation ตอนจองหลายรายการ | TOR 6.4.1.1 | P1 | ❌ |
+| 15 | Swagger API docs / `.env.example` / Docker | DevOps | P3 | ❌ |
+
+---
+
 *เอกสารนี้รวบรวมจากโครงสร้างปัจจุบันของ repo (frontend/ backend/ + blueprint.txt + skill.txt)*

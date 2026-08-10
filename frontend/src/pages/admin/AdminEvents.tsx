@@ -6,7 +6,7 @@ import { useToast } from '@/components/toast';
 import { imageSrc, formatTHB, formatDate, formatTime } from '@/utils/format';
 import type { MuseumEvent, EventRound } from '@/types';
 
-const emptyEvent = { type: 'exhibition', title: '', subtitle: '', description: '', category: '', price: '0', capacity: '300', venue: '' };
+const emptyEvent = { type: 'exhibition', title: '', subtitle: '', description: '', category: '', image: '', price: '0', capacity: '300', venue: '' };
 
 type RoundSlot = { start_time: string; end_time: string; label: string; price: string; capacity: string };
 
@@ -21,6 +21,9 @@ export default function AdminEvents() {
   const [form, setForm] = useState<Record<string, string>>({ ...emptyEvent });
   const [editId, setEditId] = useState<number | null>(null);
   const [modal, setModal] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>('');
+  const [uploading, setUploading] = useState(false);
 
   const [roundEvent, setRoundEvent] = useState<MuseumEvent | null>(null);
   const [roundDate, setRoundDate] = useState('');
@@ -48,14 +51,25 @@ export default function AdminEvents() {
 
   const save = async () => {
     try {
-      const payload = { ...form, price: Number(form.price) || 0, capacity: Number(form.capacity) || 0 };
+      let image = form.image ?? '';
+      if (imageFile) {
+        setUploading(true);
+        const up = await adminApi.uploadImage(imageFile);
+        image = up?.data?.url ?? up?.url ?? '';
+        if (!image) { toast.error('อัปโหลดรูปไม่สำเร็จ'); return; }
+      }
+      const payload = { ...form, image, price: Number(form.price) || 0, capacity: Number(form.capacity) || 0 };
       if (editId) await adminApi.updateEvent(editId, payload);
       else await adminApi.createEvent(payload);
       invalidate();
       setModal(false);
+      setImageFile(null);
+      setImagePreview('');
       toast.success('บันทึกแล้ว');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -115,7 +129,7 @@ export default function AdminEvents() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-extrabold text-ink">นิทรรศการ / กิจกรรม</h1>
-        <Button onClick={() => { setEditId(null); setForm({ ...emptyEvent }); setModal(true); }}>+ สร้างใหม่</Button>
+        <Button onClick={() => { setEditId(null); setForm({ ...emptyEvent }); setImageFile(null); setImagePreview(''); setModal(true); }}>+ สร้างใหม่</Button>
       </div>
 
       {isLoading ? (
@@ -136,7 +150,7 @@ export default function AdminEvents() {
                 <p className="text-xs text-gray-400">{ev.category} · ราคา {formatTHB(ev.price)} · ความจุ {ev.capacity}</p>
                 <p className="mt-1 text-xs text-gray-400">มีรอบ {ev.rounds?.length ?? 0} รอบ</p>
                 <div className="mt-3 flex gap-2">
-                  <Button variant="soft" onClick={() => { setEditId(ev.id); setForm({ type: ev.type, title: ev.title ?? '', subtitle: ev.subtitle ?? '', description: ev.description ?? '', category: ev.category ?? '', price: String(ev.price), capacity: String(ev.capacity), venue: ev.venue ?? '' }); setModal(true); }}>แก้ไข</Button>
+                  <Button variant="soft" onClick={() => { setEditId(ev.id); setForm({ type: ev.type, title: ev.title ?? '', subtitle: ev.subtitle ?? '', description: ev.description ?? '', category: ev.category ?? '', image: ev.image ?? '', price: String(ev.price), capacity: String(ev.capacity), venue: ev.venue ?? '' }); setImageFile(null); setImagePreview(''); setModal(true); }}>แก้ไข</Button>
                   <Button variant="soft" onClick={() => openRounds(ev)}>+ รอบ</Button>
                   <button className="btn-ghost ml-auto text-red-500" onClick={() => setDeleteTarget(ev)}>ลบ</button>
                 </div>
@@ -155,14 +169,20 @@ export default function AdminEvents() {
           <Field label="ราคา (บาท)"><Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
           <Field label="ความจุ"><Input type="number" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} /></Field>
           <Field label="สถานที่"><Input value={form.venue} onChange={(e) => setForm({ ...form, venue: e.target.value })} /></Field>
+          <Field label="รูปภาพ"><Input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0] ?? null; setImageFile(f); setImagePreview(f ? URL.createObjectURL(f) : ''); }} /></Field>
           <Field label="สถานะ"><Select value={form.status ?? 'draft'} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="draft">ฉบับร่าง</option><option value="published">เผยแพร่</option><option value="closed">ปิด</option></Select></Field>
         </div>
+        {(imagePreview || form.image) && (
+          <div className="mt-4">
+            <img src={imagePreview || imageSrc(form.image)} alt="preview" className="h-40 w-full rounded-2xl border border-gold-100 object-cover" />
+          </div>
+        )}
         <div className="mt-4">
           <Field label="รายละเอียด"><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setModal(false)}>ยกเลิก</Button>
-          <Button onClick={save}>บันทึก</Button>
+          <Button variant="ghost" disabled={uploading} onClick={() => setModal(false)}>ยกเลิก</Button>
+          <Button onClick={save} loading={uploading}>{uploading ? 'กำลังอัปโหลด…' : 'บันทึก'}</Button>
         </div>
       </Modal>
 
