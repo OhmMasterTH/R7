@@ -219,6 +219,7 @@ Role ที่ตั้งอ้างอิงใน `backend/src/routes/index.
 
 ## งานที่ปรับล่าสุด (Recent Work — ใช้กับโค้ดปัจจุบัน)
 
+- **นิทรรศการถาวร / นิทรรศการพิเศษ**: แยกประเภทด้วยคอลัมน์ `exhibition_kind` (permanent/special) — นิทรรศการถาวร ตั้ง template รอบเช้า/บ่ายครั้งเดียว ระบบสร้างรอบอัตโนมัติล่วงหน้า 90 วันทุกวันทำการ (อังคาร–อาทิตย์, ปิดจันทร์) ตอน boot และตอนแก้ template ผ่าน admin; นิทรรศการพิเศษ กำหนดวันเริ่ม–วันปิด รอบต้องอยู่ในช่วงนั้น; `/events` รองรับ filter `exhibition_kind`, หน้า `/exhibitions` มีแท็บ ถาวร/พิเศษ, หน้าแรกมี section นิทรรศการพิเศษ, EventDetail แสดง badge + ช่วงวันที่
 - **ระบบคุกกี้ PDPA + วิเคราะห์พฤติกรรม (opt-in)**: Cookie banner (จำเป็น/วิเคราะห์), ตาราง `analytics_events`, track `page_view / view_event / view_product / add_to_cart`, หน้า Admin `/admin/analytics` (สรุป + เหตุการณ์ล่าสุด), ลิงก์ "การตั้งค่าคุกกี้" ใน Footer
 - **อัปโหลดรูปกิจกรรม**: ฟอร์ม `/admin/events` เลือกรูป 1 ภาพ (upload → `/uploads/...`) พร้อม preview ก่อนบันทึก
 - **หน้าแรก redesign (museum editorial style)**: Hero ใหม่ (ชื่อพิพิธภัณฑ์ h1 + `hero-bg.webp`), placard label, hall index 01/02/03, editorial news list
