@@ -142,7 +142,7 @@ cd frontend && npm run typecheck
 ## ฟีเจอร์สาธารณะ (Public)
 
 - **Home**: Hero, นิทรรศการ Featured, เวิร์กชอป featured, สินค้า, ข่าว, สมาชิก
-- **Exhibitions / Workshops / Events**: รายการ + รายละเอียด + เลือกรอบ + ดูที่นั่งเหลือ
+- **Exhibitions / Workshops / Events**: รายการ + รายละเอียด + เลือกรอบ + ดูที่นั่งเหลือ — นิทรรศการแยกแท็บ **ถาวร / พิเศษ** (ถาวร = รอบอัตโนมัติทุกวันทำการ, พิเศษ = แสดงช่วงวันจัดแสดง)
 - **Booking Flow** (`/booking?event=&round=`): เลือกกิจกรรม → เลือกรอบ → ประเภท → ผู้ร่วม → Contact → ยืนยัน → ชำระเงิน → ตั๋ว QR / PDF
 - **Shop** (`/shop`): หมวด, ค้นหา, Cart, Checkout, MyOrders
 - **News, Contact, Membership, Member Profile, My Booking, My Orders**
@@ -161,7 +161,7 @@ cd frontend && npm run typecheck
 `/admin` (Role: super_admin/admin/staff/cashier/checker)
 
 - Dashboard:  stats + Charts (Visitor/Booking/Revenue...)
-- การจัดการ Events + Rounds (CRUD, price, capacity, status) — ลบแบบ cascade
+- การจัดการ Events + Rounds (CRUD, price, capacity, status) — ลบแบบ cascade; เลือกประเภท ถาวร/พิเศษ, ถาวรแก้ template รอบเช้า/บ่าย (ระบบสร้างรอบอัตโนมัติ), พิเศษกำหนดวันเริ่ม–วันปิด (ห้ามเพิ่มรอบนอกช่วง)
 - AdminBookings: ตาราง + **มุมมองปฏิทิน** (FullCalendar: เดือน/สัปดาห์/วัน, ระบายสีตามสถานะ booking, คลิกเปิดรายละเอียด, กรองตามสถานะ/ช่วงวันที่), อนุมัติ/ปฏิเสธกลุ่ม, ยกเลิก, คืนเงิน
 - Checkin: สแกน QR, ต่อรายการ, บันทึก log
 - Waiting List: คิว
@@ -188,7 +188,7 @@ cd frontend && npm run typecheck
 SQLite, `PRAGMA foreign_keys = ON`, WAL. ตาราง 24 ตารางจาก `backend/src/migrations/schema.sql`:
 
 - `roles`, `users`, `member_tiers`, `members`, `member_points`
-- `events`, `event_rounds`
+- `events` (`exhibition_kind`, `round_template`), `event_rounds`
 - `bookings`, `booking_items`, `booking_visitors`
 - `tickets`, `ticket_qr`, `payments`, `checkins`, `waiting_lists`
 - `product_categories`, `products`, `coupons`, `orders`, `order_items`
@@ -201,7 +201,7 @@ FK ลำดับสำคัญ: `ticket_qr → tickets → booking_items/chec
 ใช้ prefix `/api` รูปแบบ `{ success, data }` / `{ success, error }`
 
 ### สาธารณะ
-`GET /health` · `GET /settings/profile` · `GET /news`, `/news/:slug` · `GET /tiers` · `GET /events`, `GET /event-categories`, `GET /events/:slug` · `GET /shop/categories|products|products/:id` · `POST /shop/cart/summary`
+`GET /health` · `GET /settings/profile` · `GET /news`, `/news/:slug` · `GET /tiers` · `GET /events` (params: `type`, `exhibition_kind=permanent|special`, `search`, `category`, `page`, `limit`, `featured`), `GET /event-categories`, `GET /events/:slug` · `GET /shop/categories|products|products/:id` · `POST /shop/cart/summary`
 
 **Auth**: `POST /auth/register|login|social|google` · `GET /auth/social-links` · `GET /auth/me`
 
