@@ -1,0 +1,44 @@
+services:
+  # ---- เมลเซิร์ฟเวอร์ (Postfix SMTP + Dovecot IMAP) ----
+  # แอป (backend) ส่งอีเมลผ่าน SMTP ของเซิร์ฟเวอร์นี้
+  # พนักงานอ่าน/ส่งเมลผ่าน Roundcube webmail ที่ชี้มาที่ IMAP/SMTP ตัวเดียวกัน
+  mailserver:
+    image: mailserver/docker-mailserver:14
+    container_name: mailserver
+    hostname: mail
+    domainname: museum.local
+    env_file: mailserver.env
+    ports:
+      - "25:25"      # SMTP (รับเมลขาเข้า/ส่งขาออก) — บน Windows อาจถูกบล็อก ให้ปิดไว้ก็ได้
+      - "587:587"    # SMTP submission (แอป + Roundcube ใช้ส่งเมล)
+      - "143:143"    # IMAP (Roundcube อ่านเมล) + STARTTLS
+      - "993:993"    # IMAPS
+    volumes:
+      - ./mail-data:/var/mail
+      - ./mail-state:/var/mail-state
+      - ./mail-logs:/var/log/mail
+      - ./config:/tmp/docker-mailserver
+    cap_add:
+      - NET_ADMIN
+    restart: always
+
+  # ---- Roundcube Webmail (http://localhost:8080) ----
+  roundcube:
+    image: roundcubemail/roundcubemail:latest
+    container_name: roundcube
+    depends_on:
+      - mailserver
+    environment:
+      ROUNDCUBEMAIL_DB_TYPE: sqlite
+      ROUNDCUBEMAIL_DEFAULT_HOST: mailserver
+      ROUNDCUBEMAIL_DEFAULT_PORT: "143"
+      ROUNDCUBEMAIL_SMTP_SERVER: mailserver
+      ROUNDCUBEMAIL_SMTP_PORT: "587"
+      ROUNDCUBEMAIL_SMTP_AUTH_TYPE: LOGIN
+      ROUNDCUBEMAIL_SMTP_USER: "%u"
+      ROUNDCUBEMAIL_SMTP_PASS: "%p"
+    ports:
+      - "8080:80"
+    volumes:
+      - ./roundcube:/var/www/db
+    restart: always

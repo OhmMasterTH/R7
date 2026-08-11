@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { eventsApi } from '@/api';
+import { eventsApi, bookingApi } from '@/api';
 import { PageLoader } from '@/components/ui';
 import { BookingCalendar } from '@/components/BookingCalendar';
 import { formatTHB, formatTime, formatDate, imageSrc } from '@/utils/format';
@@ -24,7 +24,14 @@ export default function EventDetail() {
   const [date, setDate] = useState<string>('');
   const [round, setRound] = useState<number | null>(null);
   const token = useAuthStore((s) => s.token);
+  const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+  const [wlFor, setWlFor] = useState<number | null>(null);
+  const [wlQty, setWlQty] = useState(1);
+  const [wlEmail, setWlEmail] = useState('');
+  const [wlPhone, setWlPhone] = useState('');
+  const [wlBusy, setWlBusy] = useState(false);
+  const [wlMsg, setWlMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const event: MuseumEvent = data?.data;
 
@@ -66,6 +73,53 @@ export default function EventDetail() {
     if (!round) return;
     const qs = new URLSearchParams({ event: String(event.id), round: String(round), type: event.type });
     navigate(`/book?${qs.toString()}`);
+  };
+
+  const joinWaitlist = async (roundId: number) => {
+    if (!token) {
+      navigate('/login', { state: { from: `/events/${slug}` } });
+      return;
+    }
+    if (!user) return;
+    const email = (wlEmail || user.email || '').trim();
+    const phone = (wlPhone || user.phone || '').trim();
+    if (!email) {
+      setWlMsg({ ok: false, text: 'กรุณากรอกอีเมลเพื่อรับการแจ้งเตือน' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setWlMsg({ ok: false, text: 'รูปแบบอีเมลไม่ถูกต้อง' });
+      return;
+    }
+    if (!phone) {
+      setWlMsg({ ok: false, text: 'กรุณากรอกเบอร์โทรศัพท์เพื่อการติดต่อกลับ' });
+      return;
+    }
+    setWlBusy(true);
+    setWlMsg(null);
+    try {
+      const res = await bookingApi.joinWaiting({
+        event_id: event.id,
+        event_round_id: roundId,
+        name: user.full_name || user.email || '',
+        email,
+        phone,
+        quantity: wlQty,
+      });
+      const pos = (res?.data?.position ?? null) as number | null;
+      setWlMsg({
+        ok: true,
+        text: pos != null ? `ลงชื่อสำรองสำเร็จ อยู่ลำดับที่ ${pos} ของรอบนี้ จะส่งอีเมลแจ้งไปที่ ${email} เมื่อมีที่นั่งว่าง` : `ลงชื่อสำรองสำเร็จ จะส่งอีเมลแจ้งไปที่ ${email} เมื่อมีที่นั่งว่าง`,
+      });
+      setWlFor(null);
+      setWlEmail('');
+      setWlPhone('');
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setWlMsg({ ok: false, text: msg ?? 'ลงชื่อสำรองไม่สำเร็จ กรุณาลองใหม่' });
+    } finally {
+      setWlBusy(false);
+    }
   };
 
   return (
@@ -230,23 +284,93 @@ export default function EventDetail() {
                       const remaining = Math.max(0, r.capacity - r.booked);
                       const full = remaining === 0;
                       return (
-                        <button
-                          key={r.id}
-                          disabled={full}
-                          onClick={() => setRound(r.id)}
-                          className={`flex w-full items-center justify-between rounded-default border px-4 py-3 text-left transition ${round === r.id ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-primary-200'} ${full ? 'cursor-not-allowed opacity-50' : ''}`}
-                        >
-                          <div>
-                            <p className="font-semibold text-ink">{r.label ?? formatTime(r.start_time)}</p>
-                            <p className="text-xs text-gray-400">{formatTime(r.start_time)} - {formatTime(r.end_time)}</p>
+                        <div key={r.id} className={`rounded-default border px-4 py-3 transition ${full ? 'border-red-200 bg-red-50/50' : round === r.id ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-primary-200'}`}>
+                          <div className="flex w-full items-center justify-between">
+                            <div>
+                              <p className="font-semibold text-ink">{r.label ?? formatTime(r.start_time)}</p>
+                              <p className="text-xs text-gray-400">{formatTime(r.start_time)} - {formatTime(r.end_time)}</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="text-right">
+                                <p className="font-bold text-primary-600">{formatTHB(r.price)}</p>
+                                <p className={`text-xs font-semibold ${full ? 'text-red-500' : 'text-emerald-600'}`}>{full ? 'เต็ม' : `เหลือ ${remaining} ที่`}</p>
+                              </div>
+                              {!full ? (
+                                <button onClick={() => setRound(r.id)} className="rounded-full border border-primary-300 px-4 py-1.5 font-ui text-xs font-semibold text-primary-700 transition hover:bg-primary-600 hover:text-white">
+                                  เลือกรอบ
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => {
+                                    setWlFor(wlFor === r.id ? null : r.id);
+                                    setWlMsg(null);
+                                  }}
+                                  className="rounded-full border border-gold-500/60 bg-gold-50 px-4 py-1.5 font-ui text-xs font-semibold text-gold-800 transition hover:bg-gold-500 hover:text-white"
+                                >
+                                  {wlFor === r.id ? 'ปิด' : 'ลงชื่อสำรอง'}
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <div className="text-right">
-                            <p className="font-bold text-primary-600">{formatTHB(r.price)}</p>
-                            <p className="text-xs text-gray-400">{full ? 'เต็ม' : `เหลือ ${remaining} ที่`}</p>
-                          </div>
-                        </button>
+                          {full && wlFor === r.id && (
+                            <div className="mt-3 border-t border-dashed border-red-200 pt-3">
+                              <p className="text-xs leading-relaxed text-gray-500">รอบนี้เต็มแล้ว ลงชื่อสำรองไว้ แล้วเราจะส่งอีเมลแจ้งให้ทราบเมื่อมีผู้ยกเลิกการจอง</p>
+                              <div className="mt-3 space-y-2">
+                                <div className="flex flex-wrap items-center gap-3">
+                                  <label className="flex items-center gap-2 font-ui text-xs text-gray-600">
+                                    จำนวน
+                                    <div className="flex items-center rounded-full border border-gray-300">
+                                      <button type="button" onClick={() => setWlQty(Math.max(1, wlQty - 1))} className="px-2.5 py-1 text-gray-500 hover:text-primary-600">−</button>
+                                      <span className="w-8 text-center text-sm font-bold text-ink">{wlQty}</span>
+                                      <button type="button" onClick={() => setWlQty(Math.min(10, wlQty + 1))} className="px-2.5 py-1 text-gray-500 hover:text-primary-600">+</button>
+                                    </div>
+                                  </label>
+                                  <label className="flex flex-1 items-center gap-2 font-ui text-xs text-gray-600">
+                                    อีเมล *
+                                    <input
+                                      type="email"
+                                      value={wlEmail || user?.email || ''}
+                                      onChange={(e) => setWlEmail(e.target.value)}
+                                      placeholder="อีเมลรับการแจ้งเตือน"
+                                      className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-1.5 text-sm focus:border-primary-400 focus:outline-none"
+                                    />
+                                  </label>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3">
+                                  <label className="flex flex-1 items-center gap-2 font-ui text-xs text-gray-600">
+                                    เบอร์โทร *
+                                    <input
+                                      type="tel"
+                                      value={wlPhone || user?.phone || ''}
+                                      onChange={(e) => setWlPhone(e.target.value)}
+                                      placeholder="เบอร์โทรศัพท์ (ติดต่อกลับ)"
+                                      className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-1.5 text-sm focus:border-primary-400 focus:outline-none"
+                                    />
+                                  </label>
+                                  <button
+                                    onClick={() => joinWaitlist(r.id)}
+                                    disabled={wlBusy}
+                                    className="rounded-full bg-primary-700 px-5 py-1.5 font-ui text-xs font-semibold text-white transition hover:bg-primary-800 disabled:opacity-50"
+                                  >
+                                    {wlBusy ? 'กำลังบันทึก…' : 'เข้ารายการสำรอง'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
+                    {wlMsg ? (
+                      <p className={`mt-3 rounded-lg px-3 py-2 text-xs leading-relaxed ${wlMsg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                        {wlMsg.text}
+                      </p>
+                    ) : null}
+                    {!token ? (
+                      <p className="mt-3 rounded-lg bg-mist px-3 py-2 text-xs leading-relaxed text-gray-500">
+                        รอบเต็ม ต้องเข้าสู่ระบบเพื่อลงชื่อสำรอง — <Link to="/login" state={{ from: `/events/${slug}` }} className="font-semibold text-primary-600 underline">เข้าสู่ระบบ</Link>
+                      </p>
+                    ) : null}
                   </div>
                 )}
                 <button className="btn btn-gold mt-5 w-full" disabled={!round} onClick={book}>

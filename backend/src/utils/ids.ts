@@ -27,3 +27,7 @@ export function ticketNo(): string {
 export function memberNo(): string {
   return `MM-${Date.now().toString().slice(-8)}${Math.floor(Math.random() * 100)}`;
 }
+
+export function waitingToken(): string {
+  return `WL-${randomUUID().slice(0, 8).toUpperCase()}`;
+}

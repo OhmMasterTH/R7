@@ -6,10 +6,11 @@ import { notificationRepo, activityRepo } from '../repositories/systemRepo.js';
 import { all, transaction, run } from '../database/db.js';
 import { bookingNo, ticketNo, paymentNo, uuid } from '../utils/ids.js';
 import { qrDataUrl } from '../utils/qr.js';
-import { generateTicketPdf } from '../utils/pdf.js';
+import { generateTicketPdf, type TicketPdfData } from '../utils/pdf.js';
 import { sendMail } from '../utils/email.js';
 import { sendSms } from '../utils/sms.js';
 import { badRequest, conflict, notFound, unauthorized } from '../utils/httpError.js';
+import { config } from '../config.js';
 
 export interface BookingItemInput {
   event_id: number;
@@ -62,6 +63,269 @@ function reserveSeats(roundId: number, delta: number): void {
   const after = round.booked + delta;
   if (after > round.capacity) throw conflict('จำนวนที่นั่งไม่เพียงพอ', 'CAPACITY_FULL');
   run('UPDATE event_rounds SET booked = ? WHERE id = ?', after, roundId);
+}
+
+function waitingBookingUrl(eventId: number | null | undefined, roundId: number | null | undefined): string {
+  const p = new URLSearchParams();
+  if (eventId) p.set('event', String(eventId));
+  if (roundId) p.set('round', String(roundId));
+  return `${config.frontendUrl}/book${p.toString() ? `?${p.toString()}` : ''}`;
+}
+
+function waitingEventUrl(slug: string | null | undefined): string {
+  return slug ? `${config.frontendUrl}/events/${slug}` : '';
+}
+
+function todayKey(): string {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** นิทรรศการหมดอายุแล้วหรือยัง (จบรอบจัดแสดงแล้ว → ไม่ส่งเมลแจ้ง) */
+function eventExpired(event: { end_date?: string | null; status?: string | null } | null | undefined): boolean {
+  if (!event) return true;
+  if (event.status && event.status !== 'published') return true;
+  if (!event.end_date) return false;
+  return String(event.end_date) < todayKey();
+}
+
+/** ระยะผ่อนผันหลังเวลาเริ่มรอบ ก่อนถือว่าตั๋วหมดอายุ (ไม่มาเช็คอิน) */
+const NO_SHOW_GRACE_MS = 10 * 60 * 1000;
+
+/** รอบได้เริ่มแล้วเกิน 10 นาทีหรือยัง (ใช้ตัดสินหมดอายุ QR ของผู้ที่ไม่มาเช็คอิน) */
+function roundPastGrace(round: { date?: string | null; start_time?: string | null } | null | undefined): boolean {
+  if (!round || !round.date || !round.start_time) return false;
+  const start = new Date(`${String(round.date)}T${String(round.start_time)}`);
+  if (Number.isNaN(start.getTime())) return false;
+  return Date.now() - start.getTime() > NO_SHOW_GRACE_MS;
+}
+
+function waitingRoundLabel(round: { date?: string; start_time?: string | null; label?: string | null }, event: { title?: string } | null | undefined): string {
+  const parts = [String(event?.title ?? 'กิจกรรม'), String(round.date ?? '')];
+  if (round.start_time) parts.push(round.start_time);
+  if (round.label && round.label !== round.start_time) parts.push(round.label);
+  return parts.filter(Boolean).join(' · ');
+}
+
+/** ส่งอีเมล/SMS แจ้งว่ามีที่นั่งว่าง และให้ผู้ใช้มาจองรอบเองบนเว็บไซต์ (self-service)
+ *  คืนค่า true เมื่อส่งจริง, false เมื่อนิทรรศการหมดอายุ/ปิดแล้ว (ไม่ส่ง) */
+export function sendWaitingAvailableNotice(
+  entry: Record<string, unknown>,
+  opts: { roundId: number; via: 'auto' | 'manual' },
+): boolean {
+  const round = eventRepo.roundById(opts.roundId);
+  const event = round ? eventRepo.findById(Number(round.event_id)) : null;
+  if (eventExpired(event)) return false;
+  const label = waitingRoundLabel(round ?? {}, event);
+  const url = waitingBookingUrl(event?.id, opts.roundId);
+  const eventUrl = waitingEventUrl(event?.slug);
+  const availableSeats = round ? Math.max(0, Number(round.capacity ?? 0) - Number(round.booked ?? 0)) : 1;
+  const subject = 'มีรอบว่างแล้ว — จองได้ด้วยตัวเองบนเว็บไซต์';
+  const text = [
+    'มีผู้ยกเลิกการจอง ทำให้รอบที่คุณลงชื่อสำรองไว้มีที่นั่งว่างแล้ว',
+    '',
+    label,
+    eventUrl ? `นิทรรศการ: ${event?.title ?? ''} (${eventUrl})` : '',
+    '',
+    `ตอนนี้มีที่นั่งว่าง ${availableSeats} ที่ ตามความจุที่คุณต้องการ — ดำเนินการจองรอบของท่านได้ด้วยตัวเองบนเว็บไซต์`,
+    `ลิงก์จอง: ${url}`,
+    '',
+    'หมายเหตุ: ที่นั่งว่างนี้เปิดให้ทุกคนจองได้ (มาก่อนได้ก่อน) หากช้ากว่าคนอื่น รอบอาจเต็มอีกครั้ง',
+  ].filter(Boolean).join('\n');
+  const html = `
+    <p>มีผู้ยกเลิกการจอง ทำให้รอบที่คุณลงชื่อสำรองไว้<b>มีที่นั่งว่างแล้ว</b></p>
+    <p style="font-weight:bold">${label}</p>
+    ${eventUrl ? `<p>นิทรรศการ: <a href="${eventUrl}">${event?.title ?? ''}</a></p>` : ''}
+    <p>ตอนนี้มีที่นั่งว่าง <b>${availableSeats} ที่</b> ตามความจุที่คุณต้องการ — ดำเนินการจองรอบของท่านได้<b>ด้วยตัวเองบนเว็บไซต์</b></p>
+    <p><a href="${url}" style="display:inline-block;background:#7a1f2b;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">ไปที่หน้าจอง</a></p>
+    <p style="font-size:12px;color:#888">หรือเปิดลิงก์: <a href="${url}">${url}</a></p>
+    <p style="font-size:12px;color:#888">หมายเหตุ: ที่นั่งว่างนี้เปิดให้ทุกคนจองได้ (มาก่อนได้ก่อน) หากช้าเกินไปรอบอาจเต็มอีกครั้ง</p>`;
+
+  if (entry.email) {
+    void sendMail({ to: String(entry.email), subject, text, html });
+  }
+  if (entry.phone) {
+    void sendSms({ to: String(entry.phone), text: `มีรอบว่างแล้วในรอบที่คุณสำรองไว้ (${label}) — จองเองได้ที่ ${url}${eventUrl ? ` | ${eventUrl}` : ''}` });
+  }
+  if (entry.member_id) {
+    notificationRepo.create({
+      member_id: Number(entry.member_id),
+      channel: 'email',
+      type: 'waiting',
+      title: 'มีรอบว่างแล้ว — จองได้ด้วยตัวเอง',
+      body: `${label}\nมีที่นั่งว่าง ${availableSeats} ที่ ตามความจุที่ต้องการ เข้าจองเองได้ที่ ${url}${eventUrl ? `\nนิทรรศการ: ${eventUrl}` : ''}`,
+    });
+  }
+  return true;
+}
+
+/** เมื่อมีที่นั่งว่าง (เช่นมีผู้ยกเลิก) ให้แจ้งคนถัดไปในคิวของรอบนั้นโดยอัตโนมัติ ให้มาจองเองบนเว็บไซต์ */
+async function autoNotifyWaiting(roundId: number, freedSeats: number): Promise<number> {
+  if (freedSeats <= 0) return 0;
+  const round = eventRepo.roundById(roundId);
+  const event = round ? eventRepo.findById(Number(round.event_id)) : null;
+  if (eventExpired(event)) return 0;
+  const queue = bookingRepo.waitingList({ roundId, status: 'waiting' });
+  let remaining = freedSeats;
+  let notified = 0;
+  for (const entry of queue) {
+    if (remaining <= 0) break;
+    const qty = Math.max(1, Number(entry.quantity ?? 1));
+    if (qty > remaining) continue;
+    if (!sendWaitingAvailableNotice(entry, { roundId, via: 'auto' })) break;
+    remaining -= qty;
+    notified++;
+    bookingRepo.updateWaiting(Number(entry.id), { status: 'notified', redeem_token: null });
+    activityRepo.log({ user_id: undefined, action: 'waiting.autonotify', entity: 'waiting_lists', entity_id: Number(entry.id) });
+  }
+  return notified;
+}
+
+interface WaitingBookingData {
+  entry: Record<string, unknown>;
+  round: NonNullable<ReturnType<typeof eventRepo.roundById>>;
+  event: NonNullable<ReturnType<typeof eventRepo.findById>> | null;
+  qty: number;
+  price: PriceResult;
+  bookingNo: string;
+  bookingPayload: string;
+  bookingQrImage: string;
+}
+
+async function prepareWaitingBooking(entry: Record<string, unknown>, opts?: { roundId?: number }): Promise<WaitingBookingData> {
+  const roundId = opts?.roundId ?? Number(entry.event_round_id);
+  const round = roundId ? eventRepo.roundById(roundId) : undefined;
+  if (!round) throw badRequest('ไม่พบรอบการเข้าชม', 'ROUND_NOT_FOUND');
+  if (round.event_id !== Number(entry.event_id)) throw badRequest('รอบนี้ไม่ใช่นิทรรศการของรายการนี้', 'ROUND_MISMATCH');
+  if (round.status !== 'open') throw conflict('รอบนี้ปิดรับจองแล้ว', 'ROUND_CLOSED');
+  const qty = Math.max(1, Number(entry.quantity ?? 1));
+  if (Number(round.booked ?? 0) + qty > Number(round.capacity ?? 0)) {
+    throw conflict('ที่นั่งไม่เพียงพอสำหรับการจองนี้', 'CAPACITY_FULL');
+  }
+  const event = eventRepo.findById(Number(entry.event_id));
+
+  let discountPercent = 0;
+  if (entry.member_id) {
+    const member = memberRepo.findById(Number(entry.member_id));
+    if (member) discountPercent = Number(member.discount_percent ?? 0);
+  }
+  const price = computePrice({
+    items: [{ event_id: Number(entry.event_id), event_round_id: roundId, quantity: qty }],
+    memberDiscountPercent: discountPercent,
+    scope: 'booking',
+  });
+
+  const newBookingNo = bookingNo();
+  const bookingPayload = JSON.stringify({ t: 'booking', booking: newBookingNo });
+  const bookingQrImage = await qrDataUrl(bookingPayload);
+  return { entry, round, event: event ?? null, qty, price, bookingNo: newBookingNo, bookingPayload, bookingQrImage };
+}
+
+function persistWaitingBooking(data: WaitingBookingData, checkerUserId: number | undefined, opts: { paid: boolean; paymentRef: string }) {
+  const { entry, round, event, qty, price } = data;
+  return transaction(() => {
+    reserveSeats(Number(round.id), qty);
+    const id = bookingRepo.create({
+      booking_no: data.bookingNo,
+      member_id: entry.member_id ? Number(entry.member_id) : null,
+      user_id: null,
+      booking_type: 'individual',
+      title: String(event?.title ?? 'การจองจากคิว').slice(0, 200),
+      status: 'confirmed',
+      payment_status: opts.paid ? 'paid' : 'counter',
+      total_amount: price.total,
+      discount: price.member_discount,
+      visitor_count: qty,
+      contact_name: entry.name ? String(entry.name) : null,
+      contact_email: entry.email ? String(entry.email) : null,
+      contact_phone: entry.phone ? String(entry.phone) : null,
+      special_request: opts.paid ? 'สร้างจากบัตรการจอง (walk-in)' : 'สร้างอัตโนมัติจากคิว (ชำระที่เคาน์เตอร์)',
+      expires_at: null,
+    });
+    bookingRepo.addItem(id, {
+      event_id: Number(entry.event_id),
+      event_round_id: Number(round.id),
+      quantity: qty,
+      unit_price: Number(round.price),
+      line_total: Number(round.price) * qty,
+    });
+    const paymentId = bookingRepo.createPayment({ payment_no: paymentNo(), booking_id: id, amount: price.total, method: 'counter', status: opts.paid ? 'success' : 'pending', ref: opts.paymentRef });
+    if (opts.paid) bookingRepo.updatePayment(paymentId, { paid_at: new Date().toISOString() });
+
+    const tickets: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < qty; i++) {
+      const ticketId = bookingRepo.createTicket({
+        ticket_no: ticketNo(),
+        booking_id: id,
+        event_id: Number(entry.event_id),
+        event_round_id: Number(round.id),
+        visitor_name: entry.name ? String(entry.name) : null,
+        visitor_email: entry.email ? String(entry.email) : null,
+        status: 'unused',
+        qr_uuid: uuid(),
+      });
+      bookingRepo.saveQr(ticketId, data.bookingPayload, data.bookingQrImage);
+      tickets.push({ ...bookingRepo.ticketById(ticketId), qr_image: data.bookingQrImage, qr_payload: data.bookingPayload });
+    }
+
+    bookingRepo.updateWaiting(Number(entry.id), { status: 'redeemed', reserved_until: null });
+    activityRepo.log({ user_id: checkerUserId, action: 'waiting.redeemed', entity: 'waiting_lists', entity_id: Number(entry.id) });
+    activityRepo.log({ user_id: checkerUserId, action: 'booking.created', entity: 'booking', entity_id: id });
+    return { ...bookingRepo.findById(id), tickets };
+  });
+}
+
+function notifyWaitingBooking(booking: Record<string, unknown>, data: WaitingBookingData) {
+  const { entry } = data;
+  const email = entry.email ? String(entry.email) : null;
+  if (email) {
+    const lines = (booking.tickets as Array<Record<string, unknown>>)
+      .map((t) => `Ticket: ${String(t.ticket_no)} (${String(t.visitor_name ?? '-')})`)
+      .join('\n');
+    const intro = 'การจองของคุณได้รับการยืนยันแล้ว (แลกรับจากบัตรการจอง)';
+    void sendMail({
+      to: email,
+      subject: `ยืนยันการจอง ${String(booking.booking_no)}`,
+      text: `${intro}\n${lines}\nนำ QR Code ไปแสดงที่ทางเข้าพิพิธภัณฑ์เพื่อเช็คอิน`,
+      html: `<p>${intro}</p>
+             <p>${lines.split('\n').join('<br/>')}</p>
+             <p style="text-align:center"><img src="${data.bookingQrImage}" alt="QR ตั๋ว" width="200" height="200"/></p>
+             <p>นำ QR Code ไปแสดงที่ทางเข้าพิพิธภัณฑ์เพื่อเช็คอิน</p>`,
+    });
+  }
+  if (entry.phone) void sendSms({ to: String(entry.phone), text: `ยืนยันการจอง ${String(booking.booking_no)} แล้ว นำ QR Code ไปแสดงที่ทางเข้า ขอบคุณครับ` });
+  if (entry.member_id) {
+    notificationRepo.create({ member_id: Number(entry.member_id), channel: 'email', type: 'booking', title: 'ยืนยันการจอง', body: `การจอง ${String(booking.booking_no)} ได้รับการยืนยันแล้ว (แลกรับจากบัตรการจอง)` });
+  }
+}
+
+/** payload สำหรับ QR "บัตรการจอง" */
+export function waitingCardPayload(token: string): string {
+  return JSON.stringify({ t: 'waiting', token });
+}
+
+/** แลก "บัตรการจอง" (waiting_lists ที่ถูกแจ้งแล้ว) ให้เป็นตั๋วจริงทันที ณ เคาน์เตอร์
+ *  opts.roundId: ระบุรอบที่ต้องการสร้างการจอง (เช่น รอบถัดไปที่ว่าง) แทนรอบเดิมที่เต็ม */
+export async function redeemWaitingEntry(waitingId: number, checkerUserId: number, opts?: { roundId?: number }) {
+  const entry = bookingRepo.waitingById(waitingId);
+  if (!entry) throw notFound('ไม่พบรายชื่อในคิว');
+  if (!['notified', 'reserved'].includes(String(entry.status ?? ''))) {
+    throw conflict(`รายการนี้ยังไม่พร้อมสร้างการจอง (สถานะ ${String(entry.status ?? '-')})`, 'NOT_REDEEMABLE');
+  }
+  const data = await prepareWaitingBooking(entry, opts);
+  const booking = persistWaitingBooking(data, checkerUserId, { paid: true, paymentRef: 'บัตรการจอง' });
+  notifyWaitingBooking(booking, data);
+  return { ...booking, waiting: entry, round: data.round, event: data.event };
+}
+
+export async function redeemWaitingToken(token: string, checkerUserId: number) {
+  const trimmed = String(token ?? '').trim();
+  if (!trimmed) throw badRequest('ไม่พบบัตรการจองนี้', 'INVALID_CARD');
+  const entry = bookingRepo.waitingByToken(trimmed);
+  if (!entry) throw badRequest('ไม่พบบัตรการจองนี้', 'INVALID_CARD');
+  return redeemWaitingEntry(Number(entry.id), checkerUserId);
 }
 
 export function computePrice(input: {
@@ -283,17 +547,22 @@ export const bookingService = {
     if (['cancelled', 'completed', 'refunded'].includes(booking.status)) {
       throw conflict('รายการนี้ไม่สามารถยกเลิกได้แล้ว');
     }
+    const freed: Array<{ roundId: number; seats: number }> = [];
     transaction(() => {
       // release seats
       const items = bookingRepo.items(booking.id);
       for (const item of items) {
-        reserveSeats(Number(item.event_round_id), -(Number(item.quantity)));
+        const qty = Number(item.quantity);
+        reserveSeats(Number(item.event_round_id), -qty);
+        freed.push({ roundId: Number(item.event_round_id), seats: qty });
       }
       bookingRepo.update(booking.id, { status: 'cancelled' });
       const tickets = bookingRepo.ticketsForBooking(booking.id);
       for (const t of tickets) bookingRepo.updateTicket(t.id, { status: 'cancelled' });
       activityRepo.log({ user_id: userId, action: 'booking.cancelled', entity: 'booking', entity_id: booking.id });
     });
+    // ส่งอีเมลแจ้งคนถัดไปในคิวอัตโนมัติตามจำนวนที่นั่งที่ว่าง (หลัง transaction commit)
+    for (const f of freed) void autoNotifyWaiting(f.roundId, f.seats);
     return bookingRepo.findByNo(bookingNo);
   },
 
@@ -323,7 +592,7 @@ export const bookingService = {
       }
     }
 
-    return transaction(() => {
+    const result = transaction(() => {
       const paymentId = bookingRepo.createPayment({
         payment_no: paymentNo(),
         booking_id: booking.id,
@@ -355,24 +624,42 @@ export const bookingService = {
         tickets.push({ ...bookingRepo.ticketById(ticketId), qr_image: g.image, qr_payload: g.payload });
       }
 
-      const email = booking.contact_email;
-      if (email) {
-        const lines = tickets.map((t) => `Ticket: ${t.ticket_no} (${t.visitor_name})`).join('\n');
-        void sendMail({
-          to: email,
-          subject: `ยืนยันการจอง ${booking.booking_no}`,
-          text: `การจองของคุณได้รับการยืนยันแล้ว\n${lines}\nนำ QR Code ไปแสดงที่ทางเข้าพิพิธภัณฑ์เพื่อเช็คอิน`,
-        });
-      }
-      if (booking.contact_phone) {
-        void sendSms({ to: booking.contact_phone, text: `ยืนยันการจอง ${booking.booking_no} แล้ว ขอบคุณครับ` });
-      }
-
       notificationRepo.create({ member_id: booking.member_id, channel: 'email', type: 'booking', title: 'ยืนยันการจอง', body: `การจอง ${booking.booking_no} ได้รับการยืนยันแล้ว` });
       activityRepo.log({ user_id: booking.user_id, action: 'booking.paid', entity: 'booking', entity_id: booking.id });
 
       return { ...bookingRepo.findById(booking.id), tickets };
     });
+
+    // ส่งอีเมลยืนยันพร้อมแนบ PDF ตั๋ว QR (ตัวเดียวกับที่ดาวน์โหลดบนเว็บ) หลัง transaction commit
+    const email = result.contact_email;
+    if (email) {
+      const lines = result.tickets.map((t) => `Ticket: ${t.ticket_no} (${t.visitor_name})`).join('\n');
+      let attachments: Array<{ filename: string; content: Buffer; contentType?: string }> | undefined;
+      try {
+        attachments = [];
+        for (const t of result.tickets) {
+          attachments.push({ filename: `${t.ticket_no}.pdf`, content: await generateTicketPdf(this.ticketPdfData(t)), contentType: 'application/pdf' });
+        }
+      } catch (err) {
+        console.error('[ticket-pdf] เกิดข้อผิดพลาดในการสร้าง PDF ระหว่างส่งอีเมล', err);
+        attachments = undefined;
+      }
+      void sendMail({
+        to: email,
+        subject: `ยืนยันการจอง ${result.booking_no} — แนบตั๋ว PDF`,
+        text: `การจองของคุณได้รับการยืนยันแล้ว\n${lines}\nแนบตั๋ว PDF (QR Code) มาในอีเมลนี้ ใช้แสดงที่ทางเข้าพิพิธภัณฑ์เพื่อเช็คอิน\nหากยกเลิกการจอง QR Code จะหมดอายุทันที`,
+        html: `<p>การจองของคุณได้รับการยืนยันแล้ว</p>
+               <p>${lines.split('\n').join('<br/>')}</p>
+               <p>แนบตั๋ว PDF (QR Code) มาในอีเมลนี้ ใช้แสดงที่ทางเข้าพิพิธภัณฑ์เพื่อเช็คอิน</p>
+               <p style="font-size:12px;color:#888">หมายเหตุ: หากมีการยกเลิกการจอง QR Code จะหมดอายุทันที</p>`,
+        attachments,
+      });
+    }
+    if (result.contact_phone) {
+      void sendSms({ to: result.contact_phone, text: `ยืนยันการจอง ${result.booking_no} แล้ว ขอบคุณครับ` });
+    }
+
+    return result;
   },
 
   // --- Group approval ---
@@ -410,10 +697,17 @@ export const bookingService = {
   },
 
   // --- Waiting list ---
-  joinWaiting(input: { event_id: number; event_round_id?: number; member_id?: number | null; name?: string; email?: string; phone?: string; quantity?: number }) {
+  joinWaiting(input: { event_id: number; event_round_id?: number; member_id?: number | null; name?: string; email?: string; phone?: string; quantity?: number }, opts?: { requireFull?: boolean }) {
     const event = eventRepo.findById(input.event_id);
     if (!event) throw notFound('ไม่พบกิจกรรม');
     const roundId = input.event_round_id ?? null;
+    if (roundId != null) {
+      const round = eventRepo.roundById(roundId);
+      if (!round || round.event_id !== input.event_id) throw badRequest('ไม่พบรอบของกิจกรรมนี้');
+      if (opts?.requireFull && (round.booked ?? 0) < (round.capacity ?? 0)) {
+        throw badRequest('รอบนี้ยังมีที่นั่งว่าง ไม่จำเป็นต้องลงชื่อสำรอง');
+      }
+    }
     const position = bookingRepo.nextWaitingPosition(roundId);
     const id = bookingRepo.addWaiting({
       event_id: input.event_id,
@@ -433,6 +727,29 @@ export const bookingService = {
     return bookingRepo.waitingList(options);
   },
 
+  redeemWaitingEntry(waitingId: number, checkerUserId: number, opts?: { roundId?: number }) {
+    return redeemWaitingEntry(waitingId, checkerUserId, opts);
+  },
+
+  redeemWaitingToken(token: string, checkerUserId: number) {
+    return redeemWaitingToken(token, checkerUserId);
+  },
+
+  /** รอบที่ว่าง (มีที่นั่งเหลือพอสำหรับจำนวนคนในคิว) ของนิทรรศการที่คนนี้ลงชื่อไว้ — ใช้ให้ staff เลือกรอบถัดไปได้ */
+  waitingAvailableRounds(waitingId: number) {
+    const entry = bookingRepo.waitingById(waitingId);
+    if (!entry) throw notFound('ไม่พบรายชื่อในคิว');
+    const qty = Math.max(1, Number(entry.quantity ?? 1));
+    const today = new Date().toISOString().slice(0, 10);
+    return eventRepo
+      .rounds(Number(entry.event_id))
+      .filter((r) => r.status === 'open')
+      .filter((r) => String(r.date) >= today)
+      .map((r) => ({ ...r, remaining: Math.max(0, Number(r.capacity ?? 0) - Number(r.booked ?? 0)) }))
+      .filter((r) => r.remaining >= qty)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.start_time ?? '').localeCompare(String(b.start_time ?? '')));
+  },
+
   // --- Check-in ---
   async checkin(qrPayload: string, checkerUserId: number, location?: string) {
     const trimmed = String(qrPayload ?? '').trim();
@@ -448,9 +765,30 @@ export const bookingService = {
       } catch {
         throw badRequest('QR Code ไม่ถูกต้อง', 'INVALID_QR');
       }
+      if (obj.t === 'waiting' && typeof obj.token === 'string') {
+        const redeemed = await redeemWaitingToken(obj.token, checkerUserId);
+        return {
+          kind: 'redeemed',
+          booking_no: redeemed.booking_no,
+          tickets: redeemed.tickets.map((t) => ({ ticket: t, status: 'created' })),
+          already_used: [],
+          points_earned: 0,
+          checked_in: 0,
+        };
+      }
       if (typeof obj.booking === 'string' && obj.t === 'booking') bookingNo = obj.booking;
       else if (obj.t === 'ticket' && typeof obj.uuid === 'string') ticket = bookingRepo.ticketByUuid(obj.uuid);
       else throw badRequest('QR Code ไม่ถูกต้อง', 'INVALID_QR');
+    } else if (trimmed.startsWith('WL-')) {
+      const redeemed = await redeemWaitingToken(trimmed, checkerUserId);
+      return {
+        kind: 'redeemed',
+        booking_no: redeemed.booking_no,
+        tickets: redeemed.tickets.map((t) => ({ ticket: t, status: 'created' })),
+        already_used: [],
+        points_earned: 0,
+        checked_in: 0,
+      };
     } else if (trimmed.startsWith('BK-')) {
       bookingNo = trimmed;
     } else if (trimmed.startsWith('TK-')) {
@@ -493,6 +831,15 @@ export const bookingService = {
 
     // เช็คอินแบบตั๋วใบเดียว (QR เก่า / กรอกหมายเลขตั๋ว)
     if (ticket && !bookingNo) {
+      // ตั๋วที่ยังไม่ได้ใช้ แต่เลยเวลาเริ่มรอบเกิน 10 นาที → หมดอายุทันที
+      if (ticket.status === 'unused') {
+        const round = eventRepo.roundById(Number(ticket.event_round_id));
+        if (roundPastGrace(round)) {
+          bookingRepo.updateTicket(Number(ticket.id), { status: 'expired' });
+          activityRepo.log({ user_id: checkerUserId, action: 'ticket.expired', entity: 'ticket', entity_id: Number(ticket.id) });
+          ticket.status = 'expired';
+        }
+      }
       let status = 'available';
       if (ticket.status === 'used') status = 'used';
       else if (ticket.status === 'cancelled') status = 'cancelled';
@@ -542,6 +889,14 @@ export const bookingService = {
       let lastCheckinId: number | null = null;
 
       for (const t of bookingTickets) {
+        if (t.status === 'unused') {
+          const round = eventRepo.roundById(Number(t.event_round_id));
+          if (roundPastGrace(round)) {
+            bookingRepo.updateTicket(Number(t.id), { status: 'expired' });
+            activityRepo.log({ user_id: checkerUserId, action: 'ticket.expired', entity: 'ticket', entity_id: Number(t.id) });
+            t.status = 'expired';
+          }
+        }
         if (t.status === 'used' || t.status === 'cancelled' || t.status === 'expired') {
           alreadyUsed.push({ ticket: bookingRepo.ticketById(Number(t.id)), status: t.status });
           continue;
@@ -563,6 +918,46 @@ export const bookingService = {
   },
 
   // --- Ticket helpers ---
+  /** หมดอายุ QR ตั๋วทุกใบที่เลยเวลาเริ่มรอบเกิน 10 นาทีแล้วแต่ยังไม่มาเช็คอิน (ไม่มาโชว์) */
+  expireNoShowTickets(): number {
+    const rows = all<{ id: number; date: string; start_time: string | null }>(
+      `SELECT DISTINCT r.id, r.date, r.start_time
+       FROM event_rounds r
+       INNER JOIN tickets t ON t.event_round_id = r.id AND t.status = 'unused'
+       WHERE r.start_time IS NOT NULL AND r.start_time != ''`,
+    );
+    let total = 0;
+    for (const row of rows) {
+      if (!roundPastGrace(row)) continue;
+      const affected = all<{ id: number; ticket_no: string }>(
+        `UPDATE tickets SET status = 'expired'
+         WHERE event_round_id = ? AND status = 'unused'
+         RETURNING id, ticket_no`,
+        row.id,
+      );
+      for (const t of affected) {
+        activityRepo.log({ user_id: undefined, action: 'ticket.expired', entity: 'ticket', entity_id: t.id });
+      }
+      total += affected.length;
+    }
+    return total;
+  },
+
+  /** ข้อมูลตั๋วสำหรับ PDF (ใช้ร่วมกันทั้งดาวน์โหลดบนเว็บและแนบอีเมล) */
+  ticketPdfData(ticket: Record<string, unknown>): TicketPdfData {
+    const payload = JSON.stringify({ t: 'booking', booking: ticket.booking_no });
+    return {
+      ticket_no: String(ticket.ticket_no),
+      qrPayload: payload,
+      event_title: ticket.event_title ? String(ticket.event_title) : 'Museum Event',
+      date: ticket.date ? String(ticket.date) : '',
+      time: (ticket.round_label ? String(ticket.round_label) : '') || (ticket.start_time ? String(ticket.start_time) : ''),
+      visitor_name: ticket.visitor_name ? String(ticket.visitor_name) : 'Visitor',
+      booking_no: String(ticket.booking_no),
+      venue: ticket.venue ? String(ticket.venue) : null,
+    };
+  },
+
   async regenerateQr(ticketId: number, adminUserId: number) {
     const ticket = bookingRepo.ticketById(ticketId);
     if (!ticket) throw notFound('ไม่พบตั๋ว');
@@ -578,17 +973,7 @@ export const bookingService = {
   async ticketPdf(ticketId: number) {
     const ticket = bookingRepo.ticketById(ticketId);
     if (!ticket) throw notFound('ไม่พบตั๋ว');
-    const payload = JSON.stringify({ t: 'booking', booking: ticket.booking_no });
-    return generateTicketPdf({
-      ticket_no: String(ticket.ticket_no),
-      qrPayload: payload,
-      event_title: ticket.event_title ? String(ticket.event_title) : 'Museum Event',
-      date: ticket.date ? String(ticket.date) : '',
-      time: (ticket.round_label ? String(ticket.round_label) : '') || (ticket.start_time ? String(ticket.start_time) : ''),
-      visitor_name: ticket.visitor_name ? String(ticket.visitor_name) : 'Visitor',
-      booking_no: String(ticket.booking_no),
-      venue: ticket.venue ? String(ticket.venue) : null,
-    });
+    return generateTicketPdf(this.ticketPdfData(ticket));
   },
 
   checkinLogs(limit = 100) {

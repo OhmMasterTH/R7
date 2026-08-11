@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { bookingApi } from '@/api';
 import { Card, Badge, PageLoader } from '@/components/ui';
@@ -64,10 +65,21 @@ interface BookingDetailResponse {
 
 export default function BookingDetail() {
   const { bookingNo } = useParams();
+  const qc = useQueryClient();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['booking-detail', bookingNo],
     queryFn: () => bookingApi.detail(bookingNo!).then((r) => r.data as BookingDetailResponse),
     enabled: !!bookingNo,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => bookingApi.cancel(bookingNo!),
+    onSuccess: () => {
+      setConfirmCancel(false);
+      qc.invalidateQueries({ queryKey: ['booking-detail', bookingNo] });
+      qc.invalidateQueries({ queryKey: ['my-bookings'] });
+    },
   });
 
   if (isLoading || !data) return <div className="container-museam py-10"><PageLoader /></div>;
@@ -183,6 +195,38 @@ export default function BookingDetail() {
               <p className="text-sm text-gray-500">ช่องทาง: <span className="text-ink">{payment.method}</span></p>
               <p className="text-sm text-gray-500">อ้างอิง: <span className="text-ink">{payment.ref ?? '-'}</span></p>
               {payment.paid_at && <p className="text-sm text-gray-500">ชำระเมื่อ: <span className="text-ink">{formatDateTime(payment.paid_at)}</span></p>}
+            </Card>
+          )}
+
+          {!['cancelled', 'completed', 'refunded'].includes(status) && (
+            <Card className="p-5">
+              {!confirmCancel ? (
+                <button onClick={() => setConfirmCancel(true)} className="btn-outline w-full text-center text-red-500">
+                  ยกเลิกการจอง
+                </button>
+              ) : (
+                <div>
+                  <p className="mb-3 text-sm leading-relaxed text-gray-500">
+                    ยืนยันยกเลิกการจองนี้? ที่นั่งจะถูกปล่อยกลับให้ผู้รอคิว หากชำระเงินแล้วการคืนเงินขึ้นอยู่กับเงื่อนไขของพิพิธภัณฑ์
+                  </p>
+                  <div className="flex gap-2">
+                    <button onClick={() => setConfirmCancel(false)} disabled={cancelMutation.isPending} className="btn-outline flex-1 text-center text-sm">
+                      ปิด
+                    </button>
+                    <button
+                      onClick={() => cancelMutation.mutate()}
+                      disabled={cancelMutation.isPending}
+                      className="btn-danger flex-1 text-center text-sm"
+                    >
+                      {cancelMutation.isPending ? 'กำลังยกเลิก…' : 'ยืนยันยกเลิก'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {cancelMutation.isError ? (
+                <p className="mt-2 text-xs text-red-500">{(cancelMutation.error as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'ยกเลิกไม่สำเร็จ กรุณาลองใหม่'}</p>
+              ) : null}
+              {cancelMutation.isSuccess ? <p className="mt-2 text-xs text-emerald-600">ยกเลิกการจองแล้ว</p> : null}
             </Card>
           )}
 

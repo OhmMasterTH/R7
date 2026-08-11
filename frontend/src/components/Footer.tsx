@@ -32,6 +32,20 @@ export function Footer() {
             <span className="font-serif text-base font-bold leading-snug text-white">{String(p.name ?? t('common.museumName'))}</span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-primary-100">{String(p.tagline ?? '')}</p>
+          {(() => {
+            const links = (p.social_links ?? {}) as Record<string, string>;
+            const items = Object.entries(links).filter(([, v]) => v);
+            if (!items.length) return null;
+            return (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {items.map(([name, href]) => (
+                  <a key={name} href={href} target="_blank" rel="noreferrer" className="rounded-full border border-gold-500/40 px-3 py-1 font-ui text-xs font-semibold text-gold-200 transition hover:bg-gold-500/20">
+                    {name}
+                  </a>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         <div>

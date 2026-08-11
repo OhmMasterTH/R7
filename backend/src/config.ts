@@ -19,6 +19,7 @@ export const config = {
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
     from: process.env.SMTP_FROM || 'Museum <no-reply@museum.local>',
+    insecure: process.env.SMTP_INSECURE === 'true',
   },
   sms: {
     provider: process.env.SMS_PROVIDER || 'console',
@@ -42,5 +43,13 @@ export const config = {
   lineLogin: {
     channelId: process.env.LINE_CHANNEL_ID || '',
     channelSecret: process.env.LINE_CHANNEL_SECRET || '',
+  },
+  socialLinks: {
+    facebook: process.env.SOCIAL_FACEBOOK || '',
+    instagram: process.env.SOCIAL_INSTAGRAM || '',
+    line: process.env.SOCIAL_LINE || '',
+    tiktok: process.env.SOCIAL_TIKTOK || '',
+    youtube: process.env.SOCIAL_YOUTUBE || '',
+    x: process.env.SOCIAL_X || '',
   },
 };

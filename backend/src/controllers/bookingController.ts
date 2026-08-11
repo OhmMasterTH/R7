@@ -75,16 +75,21 @@ export const bookingController = {
   // Waiting list
   joinWaiting: asyncHandler(async (req: Request, res: Response) => {
     const ar = req as AuthRequest;
+    const email = String(req.body.email ?? ar.userEmail ?? '').trim();
+    const phone = String(req.body.phone ?? '').trim();
+    if (!email) throw badRequest('กรุณากรอกอีเมลเพื่อรับการแจ้งเตือน');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw badRequest('อีเมลไม่ถูกต้อง');
+    if (!phone) throw badRequest('กรุณากรอกเบอร์โทรศัพท์เพื่อการติดต่อกลับ');
     const body = {
       event_id: Number(req.body.event_id),
       event_round_id: req.body.event_round_id ? Number(req.body.event_round_id) : undefined,
       member_id: ar.memberId,
-      name: req.body.name,
-      email: req.body.email ?? ar.userEmail,
-      phone: req.body.phone,
+      name: req.body.name ?? ar.userName,
+      email,
+      phone,
       quantity: Number(req.body.quantity ?? 1),
     };
-    const data = bookingService.joinWaiting(body);
+    const data = bookingService.joinWaiting(body, { requireFull: true });
     res.status(201).json({ success: true, data });
   }),
 

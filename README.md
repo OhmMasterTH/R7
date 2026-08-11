@@ -219,6 +219,10 @@ Role ที่ตั้งอ้างอิงใน `backend/src/routes/index.
 
 ## งานที่ปรับล่าสุด (Recent Work — ใช้กับโค้ดปัจจุบัน)
 
+- **ลงชื่อสำรอง (Waiting List) + แจ้งให้จองเองบนเว็บไซต์**: เมื่อรอบ (พิเศษหรือถาวร) เต็ม ระบบแสดงปุ่ม "ลงชื่อสำรอง" ให้ล็อกอินผู้ใช้กรอก **อีเมล + เบอร์โทร** (บังคับ) พร้อมจำนวน แล้วเข้าคิว `waiting_lists` พร้อมตำแหน่ง; ฝั่ง server บังคับว่ารอบต้องเต็มจริง + รอบต้องเป็นของกิจกรรมนั้น + validate รูปแบบอีเมล; ดูคิวตัวเองได้ที่ `/waiting/my`, เจ้าหน้าที่จัดการใน `/admin/waiting` (จองที่นั่ง/ข้าม/expire) — **เมื่อมีผู้ยกเลิกการจอง ระบบส่ง email/SMS อัตโนมัติให้คนถัดไปในคิวว่า "มีรอบว่างแล้ว" พร้อมจำนวนที่นั่งว่าง (ตามความจุที่ต้องการ) + ลิงก์ `/book?event=&round=` ให้มาจองรอบของตัวเองบนเว็บไซต์ได้ทันที** (ตามจำนวนที่นั่งที่ว่าง, คิว → `notified`, ไม่สร้างการจองให้อัตโนมัติ, บันทึก notification + activity log `waiting.autonotify`); ปุ่ม "แจ้งเตือน" ใน `/admin/waiting` ก็แจ้งแบบเดียวกัน
+- **บัตรการจอง (Booking Card) — ทางเลือกสำหรับเคาน์เตอร์**: สำหรับรายการที่เจ้าหน้าที่จองที่นั่งด้วยมือ (`reserved`) หรือคนคิวที่พาเดินทางมาที่หน้าเคาน์เตอร์ เจ้าหน้าที่สามารถออก **"บัตรการจอง"** — QR + รหัส `WL-xxxx` (จาก `/admin/waiting` → ปุ่ม "บัตรการจอง"/"สร้างการจอง") ให้ผู้เข้าชมสแกนที่ `/admin/checkin` (หรือกรอกรหัส `WL-`) **สร้างการจองเป็นชื่อคนนั้นทันที** (ชำระที่เคาน์เตอร์ `counter`, สร้างตั๋ว + QR) อัปเดตคิวเป็น `redeemed`; ไม่แลกซ้ำได้ + กันที่นั่งเกินความจุ
+- **สร้างการจองจากคิว → เลือกรอบถัดไปได้**: ปุ่ม "สร้างการจอง" ใน `/admin/waiting` เปิดหน้าต่างเลือก **รอบที่ว่าง** ของนิทรรศการนั้น (เปิดรับ, วันที่ยังไม่ผ่าน, มีที่นั่งพอสำหรับจำนวนคนในคิว) แสดงวัน/เวลา/ราคา/ที่นั่งเหลือ เรียงวันที่ใกล้สุดก่อน เลือกแล้วสร้างการจอง + ตั๋ว QR เข้ารอบนั้นได้ทันที (แก้บั๊กเดิมที่ 409 "CAPACITY_FULL" เพราะรอบเดิมเต็ม — `GET /admin/waiting/:id/rounds` + `POST /admin/waiting/:id/redeem { round_id }`)
+- **การตั้งค่าระบบครบวงจรบนหน้าเว็บ (Admin → ตั้งค่า)**: ข้อมูลพิพิธภัณฑ์ + เวลาเปิดทำการ, Google Map embed, ช่องทางโซเชียล (แสดงใน footer), ชำระเงิน (PromptPay/ธนาคาร), SMS, Social Login (Google/Facebook/LINE), อีเมลเซิร์ฟเวอร์ SMTP — ทุกค่าบันทึกใน DB (ค่า `.env` เป็นแค่ fallback), ค่าลับ (รหัสผ่าน/secret/API key) ซ่อนเป็น `********` และเว้นไว้ = คงเดิม; มีปุ่ม "ส่งทดสอบ" สำหรับอีเมล/SMS; `email/docker-compose.yml` (docker-mailserver Postfix+Dovecot + Roundcube) + คู่มือ `email/ROUNDCUBE_SETUP.md` สำหรับกรณีโฮสต์เมลเอง
 - **นิทรรศการถาวร / นิทรรศการพิเศษ**: แยกประเภทด้วยคอลัมน์ `exhibition_kind` (permanent/special) — นิทรรศการถาวร ตั้ง template รอบเช้า/บ่ายครั้งเดียว ระบบสร้างรอบอัตโนมัติล่วงหน้า 90 วันทุกวันทำการ (อังคาร–อาทิตย์, ปิดจันทร์) ตอน boot และตอนแก้ template ผ่าน admin; นิทรรศการพิเศษ กำหนดวันเริ่ม–วันปิด รอบต้องอยู่ในช่วงนั้น; `/events` รองรับ filter `exhibition_kind`, หน้า `/exhibitions` มีแท็บ ถาวร/พิเศษ, หน้าแรกมี section นิทรรศการพิเศษ, EventDetail แสดง badge + ช่วงวันที่
 - **ระบบคุกกี้ PDPA + วิเคราะห์พฤติกรรม (opt-in)**: Cookie banner (จำเป็น/วิเคราะห์), ตาราง `analytics_events`, track `page_view / view_event / view_product / add_to_cart`, หน้า Admin `/admin/analytics` (สรุป + เหตุการณ์ล่าสุด), ลิงก์ "การตั้งค่าคุกกี้" ใน Footer
 - **อัปโหลดรูปกิจกรรม**: ฟอร์ม `/admin/events` เลือกรูป 1 ภาพ (upload → `/uploads/...`) พร้อม preview ก่อนบันทึก
@@ -245,7 +249,7 @@ Role ที่ตั้งอ้างอิงใน `backend/src/routes/index.
 | ข้อ | หมวด (อ้างอิง checklist) | สถานะ | หมายเหตุ |
 | --- | --- | --- | --- |
 | TOR 6.4.1.1 | Unified Booking System / Multi-Event | 🟡 | จองได้หลายรอบ/หลายกิจกรรมในครั้งเดียว แต่ยังไม่ validate เวลาทับซ้อน |
-| TOR 6.4.1.1(2) | Waiting List | 🟡 | มีคิว + position + notify/reserve ด้วยมือ ยังไม่มี auto-promote เต็มขั้นตอน |
+| TOR 6.4.1.1(2) | Waiting List | 🟡 | ลงคิว + position + notify/reserve ด้วยมือ + **auto-notify อัตโนมัติเมื่อมีผู้ยกเลิก** (ส่ง email/SMS "มีรอบว่าง" + ลิงก์ให้จองเองบนเว็บไซต์) + **ทางเลือกแลกบัตรการจองเป็นตั๋วที่เคาน์เตอร์** (สแกน QR) แต่ยังไม่มี auto-reserve กันที่นั่งให้ก่อนใครโดยอัตโนมัติ |
 | TOR 6.4.1.1(3) | E-Ticket / QR Code | ✅ | QR ผูก booking, เช็คอินกันซ้ำ, expired/cancelled ใช้ไม่ได้, PDF ตั๋ว, regenerate |
 | TOR 6.4.1.1(4) | Staff Dashboard | 🟡 | stats + charts ครบหลัก แต่ยังไม่มีวิทยากร/staff assignment/metric บางตัว |
 | TOR 6.4.1.2(2) | Full Capacity | ✅ | reserve แบบ atomic ใน transaction ไม่เกิด overbooking, คืนที่นั่งเมื่อยกเลิก |
@@ -291,7 +295,7 @@ Role ที่ตั้งอ้างอิงใน `backend/src/routes/index.
 | 2 | Load test 200 concurrent + race condition | TOR 6.4.1.5(5) | P0 | ❌ |
 | 3 | Privacy Policy หน้าเว็บ (เก็บวันที่/เวอร์ชัน) | PDPA | P0 | ❌ |
 | 4 | Payment gateway จริง (webhook/callback, idempotency) | TOR 6.4.1.4(3) | P0 | 🟡 mock |
-| 5 | Auto-promote Waiting List + reminder ก่อนวันเข้าชม | TOR 6.4.1.1(2) | P0 | 🟡 |
+| 5 | Auto-promote Waiting List + reminder ก่อนวันเข้าชม | TOR 6.4.1.1(2) | P0 | 🟡 auto-notify "มีรอบว่าง + ลิงก์จองเองบนเว็บไซต์" แล้ว (ส่งเมลจริงผ่าน SMTP ตาม `email/ROUNDCUBE_SETUP.md`), เหลือ auto-reserve + reminder |
 | 6 | User / Admin Manual + video tutorial | TOR 6.4.1.5(7) | P3 | ❌ |
 | 7 | Backup & recovery (script/schedule/restore test) | Sec 43 | P0 | ❌ |
 | 8 | Rate limiting / brute-force protection | Sec 41 | P1 | ❌ |

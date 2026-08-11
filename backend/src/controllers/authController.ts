@@ -61,17 +61,17 @@ export const authController = {
   }),
 
   socialLinks: asyncHandler(async (_req: Request, res: Response) => {
-    const { clientId } = settingsService.getGoogleConfig();
+    const { google, facebook, line } = settingsService.getSocialLoginConfig();
     const common = 'https://accounts.google.com/o/oauth2/v2/auth';
     res.json({
       success: true,
       data: {
         google: {
-          enabled: Boolean(clientId),
-          authorize_url: `${common}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(config.frontendUrl + '/auth/callback')}&response_type=code&scope=openid email profile&prompt=select_account`,
+          enabled: Boolean(google.clientId),
+          authorize_url: `${common}?client_id=${encodeURIComponent(google.clientId)}&redirect_uri=${encodeURIComponent(config.frontendUrl + '/auth/callback')}&response_type=code&scope=openid email profile&prompt=select_account`,
         },
-        facebook: { enabled: Boolean(config.facebookLogin.appId) },
-        line: { enabled: Boolean(config.lineLogin.channelId) },
+        facebook: { enabled: Boolean(facebook.appId) },
+        line: { enabled: Boolean(line.channelId) },
       },
     });
   }),

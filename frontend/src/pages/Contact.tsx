@@ -14,6 +14,8 @@ export default function Contact() {
 
   const { data } = useQuery({ queryKey: ['profile'], queryFn: () => settingsApi.profile() });
   const p = data?.data;
+  const oh = (p?.opening_hours ?? {}) as { mon_fri?: string; sat_sun?: string; closed?: string[] };
+  const mapEmbed = String(p?.map_embed ?? '');
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,9 +37,26 @@ export default function Contact() {
             <div><dt className="font-semibold text-gray-700">ที่อยู่</dt><dd>{String(p?.address ?? '')}</dd></div>
             <div><dt className="font-semibold text-gray-700">โทรศัพท์</dt><dd>{String(p?.phone ?? '')}</dd></div>
             <div><dt className="font-semibold text-gray-700">อีเมล</dt><dd>{String(p?.email ?? '')}</dd></div>
-            <div><dt className="font-semibold text-gray-700">เวลาเปิดทำการ</dt><dd>อังคาร - อาทิตย์ 09:00 - 17:00</dd></div>
+            <div><dt className="font-semibold text-gray-700">เวลาเปิดทำการ</dt>
+              <dd>
+                {oh.mon_fri ? <>จันทร์ - ศุกร์ {oh.mon_fri}</> : 'จันทร์ - ศุกร์ ปิด'}
+                <br />
+                {oh.sat_sun ? <>เสาร์ - อาทิตย์ {oh.sat_sun}</> : 'เสาร์ - อาทิตย์ ปิด'}
+                {oh.closed?.length ? <><br />ปิด: {oh.closed.join(', ')}</> : null}
+              </dd>
+            </div>
           </dl>
-          <div className="mt-6 aspect-[4/3] w-full rounded-2xl bg-gradient-to-br from-primary-100 to-primary-200" />
+          <div className="mt-6 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary-100 to-primary-200">
+            {mapEmbed ? (
+              mapEmbed.startsWith('http') ? (
+                <iframe title="แผนที่" src={mapEmbed} className="h-full w-full border-0" loading="lazy" />
+              ) : (
+                <iframe title="แผนที่" srcDoc={mapEmbed} className="h-full w-full border-0" loading="lazy" />
+              )
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-gray-400">แผนที่</div>
+            )}
+          </div>
         </Card>
         <Card className="p-6">
           <h2 className="mb-4 font-bold text-ink">ส่งข้อความถึงเรา</h2>

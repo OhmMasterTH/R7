@@ -279,10 +279,10 @@ export const bookingRepo = {
     return all('SELECT * FROM checkins WHERE ticket_id = ? ORDER BY created_at DESC', ticketId);
   },
 
-  addWaiting(data: { event_id: number; event_round_id?: number | null; member_id?: number | null; name?: string | null; email?: string | null; phone?: string | null; quantity: number; position: number }): number {
+  addWaiting(data: { event_id: number; event_round_id?: number | null; member_id?: number | null; name?: string | null; email?: string | null; phone?: string | null; quantity: number; position: number; redeem_token?: string | null }): number {
     const result = run(
-      `INSERT INTO waiting_lists (event_id, event_round_id, member_id, name, email, phone, quantity, position)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO waiting_lists (event_id, event_round_id, member_id, name, email, phone, quantity, position, redeem_token)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       data.event_id,
       data.event_round_id ?? null,
       data.member_id ?? null,
@@ -291,6 +291,7 @@ export const bookingRepo = {
       data.phone ?? null,
       data.quantity,
       data.position,
+      data.redeem_token ?? null,
     );
     return result.lastInsertRowid;
   },
@@ -313,8 +314,15 @@ export const bookingRepo = {
     return get<Record<string, unknown>>('SELECT * FROM waiting_lists WHERE id = ?', id);
   },
 
+  waitingByToken(token: string) {
+    return get<Record<string, unknown>>(
+      'SELECT w.*, e.title AS event_title FROM waiting_lists w JOIN events e ON e.id = w.event_id WHERE w.redeem_token = ?',
+      token,
+    );
+  },
+
   updateWaiting(id: number, fields: Partial<Record<string, unknown>>): void {
-    const allowed = ['status', 'position', 'reserved_until'];
+    const allowed = ['status', 'position', 'reserved_until', 'redeem_token'];
     const entries = Object.entries(fields).filter(([k]) => allowed.includes(k) && fields[k] !== undefined);
     if (!entries.length) return;
     const sets = entries.map(([k]) => `${k} = ?`).join(', ');

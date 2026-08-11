@@ -6,6 +6,7 @@ import App from './App';
 import '@/i18n';
 import { ToastContainer } from './components/ToastContainer';
 import { CookieConsent } from './components/CookieConsent';
+import { TopProgress } from './components/TopProgress';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <TopProgress />
         <ToastContainer />
         <CookieConsent />
         <App />

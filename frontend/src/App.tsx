@@ -39,6 +39,7 @@ import AdminCoupons from './pages/admin/AdminCoupons';
 import AdminNews from './pages/admin/AdminNews';
 import AdminWaiting from './pages/admin/AdminWaiting';
 import Checkin from './pages/admin/Checkin';
+import Attendance from './pages/admin/Attendance';
 import Reports from './pages/admin/Reports';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
 import AdminSettings from './pages/admin/AdminSettings';
@@ -101,6 +102,7 @@ export default function App() {
           <Route path="news" element={<AdminNews />} />
           <Route path="waiting" element={<AdminWaiting />} />
           <Route path="checkin" element={<Checkin />} />
+          <Route path="attendance" element={<Attendance />} />
           <Route path="reports" element={<Reports />} />
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="settings" element={<AdminSettings />} />

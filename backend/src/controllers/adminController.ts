@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { reportService } from '../services/reportService.js';
+import { attendanceService } from '../services/attendanceService.js';
 import { bookingService } from '../services/bookingService.js';
 import { memberService } from '../services/memberService.js';
 import { settingsService, notificationService } from '../services/settingsService.js';
@@ -10,6 +11,8 @@ import type { AuthRequest } from '../middleware/auth.js';
 import { buildWorkbook, parseWorkbook } from '../utils/excel.js';
 import { notFound, badRequest } from '../utils/httpError.js';
 import { slugify } from '../utils/slug.js';
+import { waitingToken } from '../utils/ids.js';
+import { qrDataUrl } from '../utils/qr.js';
 
 function userId(req: Request): number {
   return (req as AuthRequest).userId!;
@@ -27,6 +30,18 @@ export const adminController = {
     res.json({ success: true, data: reportService.dashboard() });
   }),
 
+  attendance: asyncHandler(async (req: Request, res: Response) => {
+    const { date, event_id, round_id } = req.query;
+    res.json({
+      success: true,
+      data: attendanceService.summary({
+        date: date ? String(date) : undefined,
+        event_id: event_id ? Number(event_id) : undefined,
+        round_id: round_id ? Number(round_id) : undefined,
+      }),
+    });
+  }),
+
   // --- Bookings management ---
   bookings: asyncHandler(async (req: Request, res: Response) => {
     const { status, search } = req.query;
@@ -39,7 +54,8 @@ export const adminController = {
   }),
 
   bookingDetail: asyncHandler(async (req: Request, res: Response) => {
-    res.json({ success: true, data: bookingService.detail(String(req.params.bookingNo)) });
+    const data = await bookingService.detail(String(req.params.bookingNo));
+    res.json({ success: true, data });
   }),
 
   approveBooking: asyncHandler(async (req: Request, res: Response) => {
@@ -108,6 +124,29 @@ export const adminController = {
       quantity: Number(req.body.quantity ?? 1),
     });
     res.status(201).json({ success: true, data });
+  }),
+
+  // ดู/สร้าง "บัตรการจอง" (QR) ให้รายชื่อในคิวที่แจ้งแล้ว — สำหรับพิมพ์หรือสแกนซ้ำ
+  waitingCard: asyncHandler(async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+    const entry = bookingRepo.waitingById(id);
+    if (!entry) throw notFound('ไม่พบรายชื่อในคิว');
+    const token = entry.redeem_token ? String(entry.redeem_token) : waitingToken();
+    if (!entry.redeem_token) bookingRepo.updateWaiting(id, { redeem_token: token });
+    const qr = await qrDataUrl(JSON.stringify({ t: 'waiting', token }));
+    res.json({ success: true, data: { id, token, qr } });
+  }),
+
+  // รอบที่ว่างของนิทรรศการนี้ สำหรับให้ staff เลือกรอบถัดไปตอนสร้างการจอง
+  waitingRounds: asyncHandler(async (req: Request, res: Response) => {
+    res.json({ success: true, data: bookingService.waitingAvailableRounds(Number(req.params.id)) });
+  }),
+
+  // แลกบัตรการจอง → สร้างตั๋วจริงทันที ณ เคาน์เตอร์ (round_id: เลือกรอบถัดไปที่ว่างได้)
+  waitingRedeem: asyncHandler(async (req: Request, res: Response) => {
+    const roundId = req.body.round_id ? Number(req.body.round_id) : undefined;
+    const data = await bookingService.redeemWaitingEntry(Number(req.params.id), userId(req), roundId ? { roundId } : undefined);
+    res.json({ success: true, data });
   }),
 
   // --- Members management ---

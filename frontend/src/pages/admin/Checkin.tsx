@@ -27,6 +27,7 @@ interface CheckinData {
   points_earned: number;
   checked_in: number;
   booking_no?: string | null;
+  kind?: 'redeemed';
 }
 
 interface ScanPopup {
@@ -120,18 +121,20 @@ export default function Checkin() {
       const res = await adminApi.scanCheckin(raw, location);
       const data = res.data as CheckinData;
       lastScanRef.current = { payload: raw, at: now };
-      const allUsed = data.checked_in === 0;
+      const allUsed = data.checked_in === 0 && data.kind !== 'redeemed';
       const partlyUsed = data.checked_in > 0 && data.already_used.length > 0;
       setPopup({
         ok: true,
-        message: allUsed
-          ? 'QR Code นี้ถูกใช้ไปแล้ว'
-          : partlyUsed
-            ? `สแกนถูกต้อง เช็คอินสำเร็จ (${data.checked_in} ใบ) · ${data.already_used.length} ใบถูกใช้ไปแล้ว`
-            : `สแกนถูกต้อง เช็คอินสำเร็จ (${data.checked_in} ใบ)`,
+        message: data.kind === 'redeemed'
+          ? `แลกรับบัตรการจองแล้ว · สร้างการจอง ${data.booking_no ?? ''} สำเร็จ`
+          : allUsed
+            ? 'QR Code นี้ถูกใช้ไปแล้ว'
+            : partlyUsed
+              ? `สแกนถูกต้อง เช็คอินสำเร็จ (${data.checked_in} ใบ) · ${data.already_used.length} ใบถูกใช้ไปแล้ว`
+              : `สแกนถูกต้อง เช็คอินสำเร็จ (${data.checked_in} ใบ)`,
         data,
       });
-      beep(partlyUsed ? 'warn' : allUsed ? 'warn' : 'ok');
+      beep(data.kind === 'redeemed' ? 'ok' : partlyUsed ? 'warn' : allUsed ? 'warn' : 'ok');
       qc.invalidateQueries({ queryKey: ['checkin-logs'] });
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'ตรวจสอบไม่สำเร็จ';
@@ -248,12 +251,12 @@ const startScan = async () => {
         {popup && (
           <div className="text-center">
             <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl ${
-              popup.data && (popup.data.checked_in === 0 || popup.data.already_used.length > 0) ? 'bg-amber-100 text-amber-600' : popup.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'
+              popup.data?.kind === 'redeemed' ? 'bg-emerald-100 text-emerald-600' : popup.data && (popup.data.checked_in === 0 || popup.data.already_used.length > 0) ? 'bg-amber-100 text-amber-600' : popup.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'
             }`}>
-              {popup.ok ? (popup.data && (popup.data.checked_in === 0 || popup.data.already_used.length > 0) ? '⚠' : '✓') : '✕'}
+              {popup.ok ? (popup.data?.kind === 'redeemed' ? '✓' : popup.data && (popup.data.checked_in === 0 || popup.data.already_used.length > 0) ? '⚠' : '✓') : '✕'}
             </div>
             <h3 className={`mt-4 text-xl font-extrabold ${
-              popup.data && (popup.data.checked_in === 0 || popup.data.already_used.length > 0) ? 'text-amber-700' : popup.ok ? 'text-emerald-700' : 'text-red-600'
+              popup.data?.kind === 'redeemed' ? 'text-emerald-700' : popup.data && (popup.data.checked_in === 0 || popup.data.already_used.length > 0) ? 'text-amber-700' : popup.ok ? 'text-emerald-700' : 'text-red-600'
             }`}>{popup.message}</h3>
             {popup.ok && popup.data && (
               <div className="mt-5 space-y-3 text-left">

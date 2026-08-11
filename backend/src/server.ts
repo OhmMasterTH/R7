@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { migrate } from './database/db.js';
 import { eventRepo } from './repositories/eventRepo.js';
+import { bookingService } from './services/bookingService.js';
 import routes from './routes/index.js';
 import { notFoundHandler, errorHandler } from './middleware/error.js';
 
@@ -54,6 +55,18 @@ if (launched) {
     console.log(`[server] Museum API running at http://localhost:${config.port}/api`);
     console.log(`[server] Frontend allowed: ${config.frontendUrl}`);
   });
+
+  // Auto-expire no-show QR: หมดอายุตั๋วที่ไม่มาเช็คอินภายใน 10 นาทีหลังรอบเริ่ม
+  const expireNoShow = () => {
+    try {
+      const n = bookingService.expireNoShowTickets();
+      if (n > 0) console.log(`[ticket] expired ${n} no-show ticket(s)`);
+    } catch (err) {
+      console.error('[ticket] expireNoShow error:', err);
+    }
+  };
+  expireNoShow();
+  setInterval(expireNoShow, 60_000);
 }
 
 export default app;

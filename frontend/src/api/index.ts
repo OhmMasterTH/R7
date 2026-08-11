@@ -73,6 +73,7 @@ export const settingsApi = {
 
 export const adminApi = {
   dashboard: () => api.get('/admin/dashboard').then((r) => r.data),
+  attendance: (params?: { date?: string; event_id?: number; round_id?: number }) => api.get('/admin/attendance', { params }).then((r) => r.data),
   bookings: (params?: { status?: string; search?: string }) => api.get('/admin/bookings', { params }).then((r) => r.data),
   bookingsCalendar: (params?: { status?: string; from?: string; to?: string }) => api.get('/admin/bookings/calendar', { params }).then((r) => r.data),
   booking: (bookingNo: string) => api.get(`/admin/bookings/${bookingNo}`).then((r) => r.data),
@@ -84,6 +85,9 @@ export const adminApi = {
   checkinLogs: () => api.get('/admin/checkin/logs').then((r) => r.data),
   waiting: () => api.get('/admin/waiting').then((r) => r.data),
   waitingAction: (id: number, action: string) => api.post(`/admin/waiting/${id}/action`, { action }).then((r) => r.data),
+  waitingCard: (id: number) => api.get(`/admin/waiting/${id}/card`).then((r) => r.data),
+  waitingRounds: (id: number) => api.get(`/admin/waiting/${id}/rounds`).then((r) => r.data),
+  waitingRedeem: (id: number, roundId?: number) => api.post(`/admin/waiting/${id}/redeem`, { round_id: roundId }).then((r) => r.data),
   events: () => api.get('/admin/events').then((r) => r.data),
   createEvent: (data: Record<string, unknown>) => api.post('/admin/events', data).then((r) => r.data),
   updateEvent: (id: number, data: Record<string, unknown>) => api.put(`/admin/events/${id}`, data).then((r) => r.data),

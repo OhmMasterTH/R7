@@ -87,6 +87,7 @@ router.post('/upload/file', auth(), uploadAny.single('file'), uploadController.f
 
 // ---- Admin (staff+ roles) ----
 router.get('/admin/dashboard', auth(STAFF), adminController.dashboard);
+router.get('/admin/attendance', auth(STAFF), adminController.attendance);
 
 // Bookings
 router.get('/admin/bookings', auth(STAFF), adminController.bookings);
@@ -109,6 +110,9 @@ router.get('/admin/checkin/logs', auth(STAFF), checkinController.logs);
 router.get('/admin/waiting', auth(MANAGER), adminController.waiting);
 router.post('/admin/waiting', auth(MANAGER), adminController.joinWaitingAdmin);
 router.post('/admin/waiting/:id/action', auth(MANAGER), adminController.waitingAction);
+  router.get('/admin/waiting/:id/card', auth(STAFF), adminController.waitingCard);
+  router.get('/admin/waiting/:id/rounds', auth(STAFF), adminController.waitingRounds);
+  router.post('/admin/waiting/:id/redeem', auth(STAFF), adminController.waitingRedeem);
 
 // Members
 router.get('/admin/members', auth(STAFF), adminController.members);

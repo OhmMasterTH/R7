@@ -270,6 +270,7 @@ export interface WaitingEntry {
   status: string;
   position: number | null;
   reserved_until: string | null;
+  redeem_token?: string | null;
   created_at: string;
   event_title?: string;
 }

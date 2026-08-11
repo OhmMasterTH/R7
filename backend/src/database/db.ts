@@ -26,6 +26,10 @@ export function migrate(): void {
     if (!ecols.some((c) => c.name === 'round_template')) db.exec('ALTER TABLE events ADD COLUMN round_template TEXT');
     db.exec("UPDATE events SET exhibition_kind = 'permanent' WHERE type = 'exhibition' AND exhibition_kind IS NULL");
   }
+  const wcols = db.prepare('PRAGMA table_info(waiting_lists)').all() as Array<{ name: string }>;
+  if (wcols.length && !wcols.some((c) => c.name === 'redeem_token')) {
+    db.exec('ALTER TABLE waiting_lists ADD COLUMN redeem_token TEXT');
+  }
   console.log('[db] migrations applied');
 }
 
