@@ -8,6 +8,7 @@ export const authApi = {
     api.post('/auth/social', data).then((r) => r.data),
   socialLinks: () => api.get('/auth/social-links').then((r) => r.data),
   googleLogin: (code: string) => api.post('/auth/google', { code }).then((r) => r.data),
+  lineLogin: (code: string) => api.post('/auth/line', { code }).then((r) => r.data),
   me: () => api.get('/auth/me').then((r) => r.data),
 };
 

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, useSearchParams } from 'react-router-dom';
 import { PublicLayout } from './layouts/PublicLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { RequireAuth, RequireStaff } from './components/RequireAuth';
@@ -25,6 +25,7 @@ import BookingDetail from './pages/BookingDetail';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import GoogleCallback from './pages/GoogleCallback';
+import LineCallback from './pages/LineCallback';
 import BookingFlow from './pages/BookingFlow';
 import NotFound from './pages/NotFound';
 
@@ -46,6 +47,15 @@ import AdminSettings from './pages/admin/AdminSettings';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminActivity from './pages/admin/AdminActivity';
 
+function RootGate() {
+  const [params] = useSearchParams();
+  if (params.get('code')) {
+    const state = params.get('state') ?? '';
+    return state.startsWith('line:') ? <LineCallback /> : <GoogleCallback />;
+  }
+  return <Home />;
+}
+
 export default function App() {
   const { pathname } = useLocation();
 
@@ -61,7 +71,7 @@ export default function App() {
     <Routes>
       {/* Public */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<RootGate />} />
         <Route path="/exhibitions" element={<Exhibitions />} />
         <Route path="/events/:slug" element={<EventDetail />} />
         <Route path="/workshops" element={<Workshops />} />

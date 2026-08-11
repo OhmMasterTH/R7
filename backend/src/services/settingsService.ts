@@ -152,6 +152,11 @@ export const settingsService = {
     return { clientId: google.clientId, clientSecret: google.clientSecret };
   },
 
+  getLineConfig(): { channelId: string; channelSecret: string } {
+    const { line } = this.getSocialLoginConfig();
+    return { channelId: line.channelId, channelSecret: line.channelSecret };
+  },
+
   openingHours() {
     const get = (k: string) => settingsRepo.get(k);
     const mf = get('museum.open_mon_fri');

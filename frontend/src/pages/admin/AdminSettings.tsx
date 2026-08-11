@@ -190,8 +190,8 @@ export default function AdminSettings() {
                 </div>
                 {l.id === 'social.google_client_id' && (
                   <div className="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
-                    <p><b>Redirect URI</b> (ต้องใส่ใน Google Console ห้ามต่างจากนี้):</p>
-                    <code className="block break-all text-ink">{window.location.origin}/auth/callback</code>
+                    <p><b>Redirect URI</b> (ต้องเป็น URI ที่จดทะเบียนในไฟล์ credentials ของ Google):</p>
+                    <code className="block break-all text-ink">{window.location.origin}/</code>
                   </div>
                 )}
               </div>

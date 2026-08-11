@@ -10,14 +10,19 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [socialEnabled, setSocialEnabled] = useState({ google: false, line: false });
   const setAuth = useAuthStore((s) => s.setAuth);
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    authApi.socialLinks().then((r) => setGoogleEnabled(Boolean(r.data?.google?.enabled))).catch(() => {});
+    authApi
+      .socialLinks()
+      .then((r) =>
+        setSocialEnabled({ google: Boolean(r.data?.google?.enabled), line: Boolean(r.data?.line?.enabled) })
+      )
+      .catch(() => {});
   }, []);
 
   const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -41,15 +46,15 @@ export default function Login() {
     }
   };
 
-  // Google Login แบบจริง — เปลี่ยนเส้นทางไปหน้า Google OAuth แล้วกลับมาที่ /auth/callback
+  // Google Login แบบจริง — เปลี่ยนเส้นทางไปหน้า Google OAuth แล้วกลับมาที่ root (?code=...)
   const googleLogin = async () => {
-    if (!googleEnabled) {
+    if (!socialEnabled.google) {
       toast.error('ยังไม่ได้ตั้งค่า Google Login (GOOGLE_CLIENT_ID)');
       return;
     }
     try {
       const { data } = await authApi.socialLinks();
-      const state = crypto.randomUUID();
+      const state = `google:${crypto.randomUUID()}`;
       sessionStorage.setItem('oauth-state', state);
       const url = new URL(data.google.authorize_url);
       url.searchParams.set('state', state);
@@ -60,20 +65,32 @@ export default function Login() {
     }
   };
 
+  // LINE Login แบบจริง — redirect ไป LINE OAuth แล้วกลับมาที่ root (?code=...)
+  const lineLogin = async () => {
+    if (!socialEnabled.line) {
+      toast.error('ยังไม่ได้ตั้งค่า LINE Login (LINE_CHANNEL_ID)');
+      return;
+    }
+    try {
+      const { data } = await authApi.socialLinks();
+      const state = `line:${crypto.randomUUID()}`;
+      sessionStorage.setItem('oauth-state', state);
+      const url = new URL(data.line.authorize_url);
+      url.searchParams.set('state', state);
+      window.location.href = url.toString();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
   const socialLogin = async (provider: string) => {
-    // Demo: simulate social login
+    // Facebook ยังเป็น demo (ไม่มี App ID) — LINE/Google ใช้ OAuth จริงผ่านปุ่มด้านบน
     const payload: { provider: string; access_token: string; name: string; email?: string; id?: string } = {
       provider,
       access_token: `demo-token-${provider}-${Date.now()}`,
       name: `ผู้ใช้${provider}`,
     };
-    if (provider === 'line') {
-      // Line ไม่ได้ให้อีเมลเสมอไป → ให้ email คงว่าง และใช้ Line userId เก็บในช่อง id
-      payload.id = 'U-demo-line-user';
-      payload.email = '';
-    } else {
-      payload.email = email || `${provider.toLowerCase()}-user@example.com`;
-    }
+    payload.email = email || `${provider.toLowerCase()}-user@example.com`;
     try {
       const res = await authApi.social(payload);
       setAuth(res.token, res.user, res.member?.id ?? null);
@@ -95,7 +112,7 @@ export default function Login() {
         <div className="mt-6 grid grid-cols-3 gap-2">
           <button type="button" onClick={() => void googleLogin()} title="เข้าสู่ระบบด้วย Google" className="btn-ghost border border-gray-200">G</button>
           <button type="button" onClick={() => socialLogin('facebook')} className="btn-ghost border border-gray-200">f</button>
-          <button type="button" onClick={() => socialLogin('line')} className="btn-ghost border border-gray-200">LINE</button>
+          <button type="button" onClick={() => void lineLogin()} title="เข้าสู่ระบบด้วย LINE" className="btn-ghost border border-gray-200">LINE</button>
         </div>
         <div className="my-5 flex items-center gap-3 text-xs text-gray-400">
           <span className="h-px flex-1 bg-gray-100" /> หรือเข้าสู่ระบบด้วยอีเมล <span className="h-px flex-1 bg-gray-100" />

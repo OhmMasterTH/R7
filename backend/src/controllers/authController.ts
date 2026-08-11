@@ -68,15 +68,60 @@ export const authController = {
       data: {
         google: {
           enabled: Boolean(google.clientId),
-          authorize_url: `${common}?client_id=${encodeURIComponent(google.clientId)}&redirect_uri=${encodeURIComponent(config.frontendUrl + '/auth/callback')}&response_type=code&scope=openid email profile&prompt=select_account`,
+          authorize_url: `${common}?client_id=${encodeURIComponent(google.clientId)}&redirect_uri=${encodeURIComponent(config.googleLogin.redirectUri)}&response_type=code&scope=openid email profile&prompt=select_account`,
         },
         facebook: { enabled: Boolean(facebook.appId) },
-        line: { enabled: Boolean(line.channelId) },
+        line: {
+          enabled: Boolean(line.channelId),
+          authorize_url: line.channelId
+            ? `https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=${encodeURIComponent(line.channelId)}&redirect_uri=${encodeURIComponent(config.lineLogin.redirectUri)}&scope=openid%20profile&prompt=consent`
+            : '',
+        },
       },
     });
   }),
 
-  // Flow: /auth/callback?code=... → POST /auth/google { code } → แลก code กับ Google → สร้าง/ผูกบัญชี
+  // Flow: root?code=... → POST /auth/line { code } → แลก code กับ LINE → ดึง profile → สร้าง/ผูกบัญชี
+  lineCallback: asyncHandler(async (req: Request, res: Response) => {
+    const { code } = req.body as { code?: string };
+    if (!code) throw badRequest('ไม่พบรหัสยืนยันจาก LINE');
+    const { channelId, channelSecret } = settingsService.getLineConfig();
+    if (!channelId || !channelSecret) {
+      throw badRequest('ยังไม่ได้ตั้งค่า LINE Login (Channel ID / Channel Secret) — ตั้งได้ที่หน้า การตั้งค่าระบบ');
+    }
+
+    const tokenRes = await fetch('https://api.line.me/oauth2/v2.1/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: config.lineLogin.redirectUri,
+        client_id: channelId,
+        client_secret: channelSecret,
+      }),
+    });
+    const tokens = (await tokenRes.json()) as { access_token?: string; id_token?: string; error?: string };
+    if (!tokens.access_token) throw unauthorized('การยืนยันตัวตนกับ LINE ล้มเหลว');
+
+    const profileRes = await fetch('https://api.line.me/v2/profile', {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    const profile = (await profileRes.json()) as { userId?: string; displayName?: string; pictureUrl?: string; statusMessage?: string };
+    if (!profile.userId) throw unauthorized('ไม่สามารถดึงข้อมูล LINE profile ได้');
+
+    const email = extractLineEmail(tokens.id_token);
+    const result = authService.socialLogin({
+      provider: 'line',
+      providerId: String(profile.userId),
+      email,
+      name: profile.displayName || 'LINE User',
+      avatar: profile.pictureUrl ?? null,
+    });
+    sendAuth(res, result);
+  }),
+
+  // Flow: root?code=... → POST /auth/google { code } → แลก code กับ Google → สร้าง/ผูกบัญชี
   googleCallback: asyncHandler(async (req: Request, res: Response) => {
     const { code } = req.body as { code?: string };
     if (!code) throw badRequest('ไม่พบรหัสยืนยันจาก Google');
@@ -92,7 +137,7 @@ export const authController = {
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: `${config.frontendUrl}/auth/callback`,
+        redirect_uri: config.googleLogin.redirectUri,
         grant_type: 'authorization_code',
       }),
     });
@@ -116,3 +161,15 @@ export const authController = {
     sendAuth(res, result);
   }),
 };
+
+function extractLineEmail(idToken?: string): string | null {
+  if (!idToken) return null;
+  const parts = idToken.split('.');
+  if (parts.length < 2) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8')) as { email?: string };
+    return payload.email ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -38,6 +38,7 @@ router.post('/auth/register', authController.register);
 router.post('/auth/login', authController.login);
 router.post('/auth/social', authController.social);
 router.post('/auth/google', authController.googleCallback);
+router.post('/auth/line', authController.lineCallback);
 router.get('/auth/social-links', authController.socialLinks);
 router.get('/auth/me', auth(), authController.me);
 
