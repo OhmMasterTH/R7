@@ -110,9 +110,18 @@ export default function Login() {
         </div>
 
         <div className="mt-6 grid grid-cols-3 gap-2">
-          <button type="button" onClick={() => void googleLogin()} title="เข้าสู่ระบบด้วย Google" className="btn-ghost border border-gray-200">G</button>
-          <button type="button" onClick={() => socialLogin('facebook')} className="btn-ghost border border-gray-200">f</button>
-          <button type="button" onClick={() => void lineLogin()} title="เข้าสู่ระบบด้วย LINE" className="btn-ghost border border-gray-200">LINE</button>
+          <button type="button" onClick={() => void googleLogin()} title="เข้าสู่ระบบด้วย Google" className="btn-ghost flex items-center justify-center gap-2 border border-gray-200">
+            <GoogleIcon className="h-4 w-4" />
+            <span className="font-semibold text-gray-600">Google</span>
+          </button>
+          <button type="button" onClick={() => socialLogin('facebook')} title="เข้าสู่ระบบด้วย Facebook" className="btn-ghost flex items-center justify-center gap-2 border border-gray-200">
+            <FacebookIcon className="h-4 w-4" />
+            <span className="font-semibold text-gray-600">Facebook</span>
+          </button>
+          <button type="button" onClick={() => void lineLogin()} title="เข้าสู่ระบบด้วย LINE" className="btn-ghost flex items-center justify-center gap-2 border border-gray-200">
+            <LineIcon className="h-4 w-4" />
+            <span className="font-semibold text-gray-600">LINE</span>
+          </button>
         </div>
         <div className="my-5 flex items-center gap-3 text-xs text-gray-400">
           <span className="h-px flex-1 bg-gray-100" /> หรือเข้าสู่ระบบด้วยอีเมล <span className="h-px flex-1 bg-gray-100" />
@@ -167,5 +176,33 @@ export default function Login() {
         </div>
       </Card>
     </div>
+  );
+}
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
+      <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
+      <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+      <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
+    </svg>
+  );
+}
+
+function FacebookIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047v-2.66c0-3.026 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.265h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+    </svg>
+  );
+}
+
+function LineIcon({ className }: { className?: string }) {
+  return (
+    <svg role="img" viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <title>LINE</title>
+      <path fill="#06C755" d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
+    </svg>
   );
 }
